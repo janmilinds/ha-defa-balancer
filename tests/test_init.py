@@ -415,11 +415,13 @@ async def test_e2e_unload_entry_removes_sensor_states(
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_e2e_setup_registers_device(
     hass: HomeAssistant,
-    enable_custom_integrations: None,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
 ) -> None:
-    """E2E: setup registers one device per entry with the Balancer's details."""
+    """E2E: setup registers one device per entry with the Balancer's details, and its entities on it."""
     entry = _mock_entry()
     entry.add_to_hass(hass)
     listener = _FakeUDPListener(
@@ -430,7 +432,6 @@ async def test_e2e_setup_registers_device(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-    device_registry = dr.async_get(hass)
     device = device_registry.async_get_device_by_identifier((DOMAIN, FAKE_SERIAL), entry.entry_id)
     assert device is not None
     assert device.name == f"DEFA Balancer {FAKE_SERIAL}"
@@ -439,6 +440,12 @@ async def test_e2e_setup_registers_device(
     assert device.serial_number == FAKE_SERIAL
     assert device.sw_version == "4.0.0"
     assert len(dr.async_entries_for_config_entry(device_registry, entry.entry_id)) == 1
+
+    l1_entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_l1")
+    assert l1_entity_id is not None
+    l1_entity = entity_registry.async_get(l1_entity_id)
+    assert l1_entity is not None
+    assert l1_entity.device_id == device.id
 
 
 @pytest.mark.integration
