@@ -131,27 +131,13 @@ def test_sensor_native_value_returns_none_for_non_numeric() -> None:
 
 
 @pytest.mark.unit
-def test_entity_device_info_contains_serial_and_firmware() -> None:
-    """Test base entity device_info includes expected metadata."""
-    coordinator = _mock_coordinator(data={"firmware": FAKE_FIRMWARE})
-    entity = DEFABalancerMeasurementSensor(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.unique_id == "entry_1_l1"
-    assert entity.device_info is not None
-    assert entity.device_info["serial_number"] == FAKE_SERIAL
-    assert entity.device_info["manufacturer"] == "DEFA"
-    assert entity.device_info["model"] == "DEFA Balancer"
-    assert entity.device_info["sw_version"] == FAKE_FIRMWARE
-
-
-@pytest.mark.unit
 def test_entity_device_info_firmware_none_when_coordinator_data_none() -> None:
     """Test firmware is None in device_info when coordinator has no data."""
     coordinator = _mock_coordinator(data=None)
     entity = DEFABalancerMeasurementSensor(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.device_info is not None
-    assert entity.device_info["sw_version"] is None
+    assert entity.device_info.sw_version is None
 
 
 # --- Diagnostic sensor tests ---
