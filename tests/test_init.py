@@ -514,7 +514,7 @@ async def test_e2e_reload_entry_recreates_runtime_objects(
         await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
 
-        assert first_listener.stop.await_count >= 1
+        first_listener.stop.assert_awaited_once()
         assert second_listener.start.await_count == 1
         assert entry.runtime_data.listener is second_listener
 
