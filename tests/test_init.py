@@ -26,7 +26,7 @@ from custom_components.defa_balancer.const import ISSUE_ID_DEVICE_UNREACHABLE_PR
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util.dt import utcnow
 from tests.test_constants import FAKE_SERIAL
 
@@ -412,6 +412,33 @@ async def test_e2e_unload_entry_removes_sensor_states(
         assert state is None or state.state == "unavailable"
 
     listener.stop.assert_awaited_once()
+
+
+@pytest.mark.integration
+async def test_e2e_setup_registers_device(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+) -> None:
+    """E2E: setup registers one device per entry with the Balancer's details."""
+    entry = _mock_entry()
+    entry.add_to_hass(hass)
+    listener = _FakeUDPListener(
+        packets=[BalancerPacket(serial=FAKE_SERIAL, l1=8.5, l2=7.2, l3=6.9, firmware="4.0.0")],
+    )
+
+    with patch("custom_components.defa_balancer.UDPBalancerListener", return_value=listener):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    device_registry = dr.async_get(hass)
+    device = device_registry.async_get_device_by_identifier((DOMAIN, FAKE_SERIAL), entry.entry_id)
+    assert device is not None
+    assert device.name == f"DEFA Balancer {FAKE_SERIAL}"
+    assert device.manufacturer == "DEFA"
+    assert device.model == "DEFA Balancer"
+    assert device.serial_number == FAKE_SERIAL
+    assert device.sw_version == "4.0.0"
+    assert len(dr.async_entries_for_config_entry(device_registry, entry.entry_id)) == 1
 
 
 @pytest.mark.integration
