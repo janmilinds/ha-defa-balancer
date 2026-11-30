@@ -56,11 +56,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Start scanning, or create entry for a preselected serial.
-
-        When called with a preselected serial (from multi-device setup),
-        skip scanning and create the entry directly.
-        """
+        """Start a new scan for devices, discarding any scan still running."""
         if self._scan_task is not None and not self._scan_task.done():
             self._scan_task.cancel()
         self._scan_task = None

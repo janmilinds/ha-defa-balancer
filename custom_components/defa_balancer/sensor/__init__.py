@@ -10,13 +10,13 @@ from .measurement import ENTITY_DESCRIPTIONS, DEFABalancerMeasurementSensor
 if TYPE_CHECKING:
     from custom_components.defa_balancer.data import DEFABalancerConfigEntry
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: DEFABalancerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up DEFA Balancer sensors."""
     coordinator = entry.runtime_data.coordinator
