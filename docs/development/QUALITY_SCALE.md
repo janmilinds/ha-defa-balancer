@@ -18,7 +18,7 @@
 - [x] `docs-high-level-description` — README.md describes DEFA Balancer product and integration purpose
 - [x] `docs-installation-instructions` — `docs/user/GETTING_STARTED.md` provides Marketplace and manual installation steps
 - [x] `docs-removal-instructions` — `docs/user/CONFIGURATION.md` includes removal and uninstall instructions
-- [x] `entity-event-setup` — Listener started in `async_setup_entry`, stopped in `async_unload_entry`; entities use coordinator subscription via `CoordinatorEntity`
+- [x] `entity-event-setup` — Listener started in `async_setup_entry` and stopped through an `entry.async_on_unload` callback; entities use coordinator subscription via `CoordinatorEntity`
 - [x] `entity-unique-id` — Unique ID = `{entry_id}_{description.key}`, set in base entity
 - [x] `has-entity-name` — `_attr_has_entity_name = True` in `DEFABalancerEntity`
 - [x] `runtime-data` — `DEFABalancerData` dataclass stored on `entry.runtime_data`
@@ -29,7 +29,7 @@
 ## Silver
 
 - [x] `action-exceptions` — No service actions; N/A
-- [x] `config-entry-unloading` — `async_unload_entry` unloads platforms and stops listener
+- [x] `config-entry-unloading` — `async_unload_entry` unloads the platforms; the listener stops through its `entry.async_on_unload` callback
 - [x] `docs-configuration-parameters` — `docs/user/CONFIGURATION.md` documents options (phase voltage) and multicast requirements
 - [x] `docs-installation-parameters` — Prerequisites (HA version, network requirements) documented in `docs/user/GETTING_STARTED.md`
 - [x] `entity-unavailable` — `CoordinatorEntity` marks entities unavailable when `UpdateFailed` is raised (no data within 15 s)

@@ -23,8 +23,8 @@ class BalancerListener(ABC):
         """Stop receiving packets and release resources."""
 
     @abstractmethod
-    def get_latest(self) -> list[BalancerPacket]:
-        """Return latest packet snapshot from internal buffer."""
+    def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
+        """Return the buffered packets, only those at most *max_age* seconds old when given."""
 
     @abstractmethod
     def get_last_packet_age(self) -> float | None:
@@ -64,7 +64,7 @@ class UDPBalancerListener(BalancerListener):
         self._multicast_group = multicast_group
         self._multicast_port = multicast_port
         self.serial = serial
-        self._buffer: deque[BalancerPacket] = deque(maxlen=buffer_size)
+        self._buffer: deque[tuple[float, BalancerPacket]] = deque(maxlen=buffer_size)
         self._transport: asyncio.DatagramTransport | None = None
         self._packet_event: asyncio.Event = asyncio.Event()
         self._last_packet_timestamp: float | None = None
@@ -102,9 +102,12 @@ class UDPBalancerListener(BalancerListener):
         self._transport.close()
         self._transport = None
 
-    def get_latest(self) -> list[BalancerPacket]:
-        """Return snapshot of most recent packets."""
-        return list(self._buffer)
+    def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
+        """Return a snapshot of the buffered packets, only those at most *max_age* seconds old when given."""
+        if max_age is None:
+            return [packet for _, packet in self._buffer]
+        cutoff = asyncio.get_running_loop().time() - max_age
+        return [packet for received, packet in self._buffer if received >= cutoff]
 
     def get_last_packet_age(self) -> float | None:
         """Return age of the latest packet in seconds."""
@@ -123,12 +126,12 @@ class UDPBalancerListener(BalancerListener):
 
     def get_all_serials(self) -> list[str]:
         """Return all unique serial numbers seen in the buffer (insertion order)."""
-        return list(dict.fromkeys(p.serial for p in self._buffer))
+        return list(dict.fromkeys(packet.serial for _, packet in self._buffer))
 
     def push(self, packet: BalancerPacket) -> None:
         """Add a parsed packet to the ring buffer and signal waiters."""
-        self._buffer.append(packet)
         self._last_packet_timestamp = asyncio.get_running_loop().time()
+        self._buffer.append((self._last_packet_timestamp, packet))
         self._packet_event.set()
 
 
@@ -145,8 +148,11 @@ class MockBalancerListener(BalancerListener):
     async def stop(self) -> None:
         """No-op stop."""
 
-    def get_latest(self) -> list[BalancerPacket]:
-        """Return configured packets."""
+    def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
+        """Return the configured packets, or none when they are older than *max_age*."""
+        age = self.get_last_packet_age()
+        if max_age is not None and (age is None or age > max_age):
+            return []
         return list(self._packets)
 
     def get_last_packet_age(self) -> float | None:

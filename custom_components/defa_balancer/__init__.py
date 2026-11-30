@@ -7,6 +7,7 @@ from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CONF_MULTICAST_GROUP,
@@ -35,7 +36,7 @@ PLATFORMS: list[Platform] = [
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the integration from YAML (config-entry only)."""
     _delete_orphaned_issues(hass)
     return True
@@ -53,7 +54,7 @@ def _delete_orphaned_issues(hass: HomeAssistant) -> None:
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: DEFABalancerConfigEntry,
-) -> bool:
+) -> None:
     """Set up DEFA Balancer from a config entry."""
     listener = UDPBalancerListener(
         multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
@@ -68,25 +69,8 @@ async def async_setup_entry(
             translation_key="cannot_listen",
             translation_placeholders={"error": str(err)},
         ) from err
+    entry.async_on_unload(listener.stop)
 
-    # Not entry.async_on_unload: Home Assistant 2025.12 skips it when setup raises an unexpected error.
-    try:
-        await _async_setup_with_listener(hass, entry, listener)
-    except BaseException:
-        await listener.stop()
-        raise
-
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-
-    return True
-
-
-async def _async_setup_with_listener(
-    hass: HomeAssistant,
-    entry: DEFABalancerConfigEntry,
-    listener: UDPBalancerListener,
-) -> None:
-    """Wait for the first packet, then set up the coordinator and the platforms."""
     if not await listener.wait_for_packet(timeout=5.0):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="device_unreachable")
 
@@ -112,12 +96,9 @@ async def _async_setup_with_listener(
 async def async_unload_entry(
     hass: HomeAssistant,
     entry: DEFABalancerConfigEntry,
-) -> bool:
-    """Unload a config entry and stop listener resources."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        await entry.runtime_data.listener.stop()
-    return unload_ok
+) -> None:
+    """Unload a config entry; the listener stops through its unload callback."""
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
 async def async_remove_entry(
@@ -126,11 +107,3 @@ async def async_remove_entry(
 ) -> None:
     """Delete the entry's device unreachable issue, which has no fix flow to dismiss it."""
     ir.async_delete_issue(hass, DOMAIN, device_unreachable_issue_id(entry.entry_id))
-
-
-async def async_reload_entry(
-    hass: HomeAssistant,
-    entry: DEFABalancerConfigEntry,
-) -> None:
-    """Reload a config entry after config changes."""
-    await hass.config_entries.async_reload(entry.entry_id)

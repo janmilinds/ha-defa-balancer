@@ -63,6 +63,12 @@
     },
     "device_unreachable": {
       "message": "Keine Daten vom DEFA Balancer empfangen – überprüfe, ob das Gerät eingeschaltet und mit dem Netzwerk verbunden ist."
+    },
+    "no_data": {
+      "message": "Keine Daten vom DEFA Balancer empfangen."
+    },
+    "stale_data": {
+      "message": "In den letzten {timeout} Sekunden wurden keine Daten vom DEFA Balancer empfangen. Die neuesten Daten sind {age} Sekunden alt."
     }
   },
   "issues": {
