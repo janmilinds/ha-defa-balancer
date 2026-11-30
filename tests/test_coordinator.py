@@ -365,15 +365,14 @@ async def test_coordinator_ignores_packets_from_before_an_outage(hass: HomeAssis
     listener = UDPBalancerListener("234.222.250.1", 57082, serial=None)
     coordinator = _make_coordinator(hass, listener, config_entry)
     loop = asyncio.get_running_loop()
+    before_outage = loop.time() - 100.0
 
-    for second in range(24):
-        with patch.object(loop, "time", return_value=100.0 + second / 2):
+    for packet_index in range(24):
+        with patch.object(loop, "time", return_value=before_outage + packet_index / 2):
             listener.push(BalancerPacket(serial=FAKE_SERIAL, l1=20.0, l2=20.0, l3=20.0, firmware=FAKE_FIRMWARE))
-    with patch.object(loop, "time", return_value=200.0):
-        listener.push(BalancerPacket(serial=FAKE_SERIAL, l1=1.0, l2=2.0, l3=3.0, firmware=FAKE_FIRMWARE))
+    listener.push(BalancerPacket(serial=FAKE_SERIAL, l1=1.0, l2=2.0, l3=3.0, firmware=FAKE_FIRMWARE))
 
-    with patch.object(loop, "time", return_value=201.0):
-        data = await coordinator._async_update_data()
+    data = await coordinator._async_update_data()
 
     assert data[DATA_L1] == 1.0
     assert data[DATA_L2] == 2.0
