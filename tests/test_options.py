@@ -17,29 +17,24 @@ from custom_components.defa_balancer.const import (
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
 )
+from custom_components.defa_balancer.coordinator import MockBalancerListener
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from tests.test_constants import FAKE_SERIAL
 
 
-class _FakeUDPListener:
+class _FakeUDPListener(MockBalancerListener):
     """Minimal listener for setup tests."""
 
     def __init__(self, packets: list[BalancerPacket]) -> None:
-        self._packets = packets
+        super().__init__(packets)
         self.packet_age = 0.0
         self.start = AsyncMock()
         self.stop = AsyncMock()
         self.wait_for_packet = AsyncMock(return_value=True)
 
-    def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
-        """Return the packets, or none when they are older than *max_age*."""
-        age = self.get_last_packet_age()
-        if max_age is not None and (age is None or age > max_age):
-            return []
-        return list(self._packets)
-
     def get_last_packet_age(self) -> float | None:
+        """Return the age set by the test, or None without packets."""
         if not self._packets:
             return None
         return self.packet_age
