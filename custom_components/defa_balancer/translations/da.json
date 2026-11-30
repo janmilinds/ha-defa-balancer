@@ -63,6 +63,12 @@
     },
     "device_unreachable": {
       "message": "Ingen data modtaget fra DEFA Balancer – kontroller, at enheden er tændt og tilsluttet netværket."
+    },
+    "no_data": {
+      "message": "Ingen data modtaget fra DEFA Balancer."
+    },
+    "stale_data": {
+      "message": "Ingen data modtaget fra DEFA Balancer i de seneste {timeout} sekunder. De seneste data er {age} sekunder gamle."
     }
   },
   "issues": {

@@ -109,8 +109,10 @@ async def test_coordinator_fails_no_packets(hass: HomeAssistant) -> None:
     listener = MockBalancerListener(packets=[])
     coordinator = _make_coordinator(hass, listener, config_entry)
 
-    with pytest.raises(UpdateFailed, match="No data received"):
+    with pytest.raises(UpdateFailed) as err:
         await coordinator._async_update_data()
+
+    assert err.value.translation_key == "no_data"
 
 
 @pytest.mark.unit
@@ -124,9 +126,13 @@ async def test_coordinator_stale_timeout_triggers(hass: HomeAssistant, mock_pack
     # Simulate packets being old (20 seconds ago, over the 15s threshold)
     with (
         patch.object(listener, "get_last_packet_age", return_value=20.0),
-        pytest.raises(UpdateFailed, match="No data received in the last"),
+        pytest.raises(UpdateFailed) as err,
     ):
         await coordinator._async_update_data()
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "stale_data"
+    assert err.value.translation_placeholders == {"timeout": "15", "age": "20.0"}
 
 
 @pytest.mark.unit
@@ -352,9 +358,11 @@ async def test_coordinator_stale_packet_age_none_raises(
 
     with (
         patch.object(listener, "get_last_packet_age", return_value=None),
-        pytest.raises(UpdateFailed, match="No data received"),
+        pytest.raises(UpdateFailed) as err,
     ):
         await coordinator._async_update_data()
+
+    assert err.value.translation_key == "no_data"
 
 
 @pytest.mark.unit
