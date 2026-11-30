@@ -86,6 +86,10 @@ file; what follows is only what this project adds.
   import that reaches into a parent package ([`blueprint.python`](blueprint.python.instructions.md)).
 - **Descriptions** are a module-level `ENTITY_DESCRIPTIONS: tuple[PlatformEntityDescription, ...]`; the description
   subclass is `{ClassPrefix}<Platform>EntityDescription`.
+- **A computed icon's default** — the one case `haci.entities` allows an `icon` property — goes into a
+  `fallback_icon: str | None = None` field on that description subclass, and the property returns
+  `computed or self.entity_description.fallback_icon`. `icon=` stays forbidden: `script/architecture-check` rejects it
+  on every description, because it cannot see the property.
 - **Platform setup:** `async_add_entities(EntityClass(entry.runtime_data.coordinator, desc) for desc in DESCRIPTIONS)`,
   importing the entity classes and descriptions from the platform's submodules; one platform may combine several
   entity classes.

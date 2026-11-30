@@ -13,8 +13,10 @@ paths:
 ## Linting and Validation
 
 `script/markdown` formats and reports; the configuration is `.markdownlint.json`. The three rules that differ from the
-defaults and would otherwise surprise you: **MD013 off** (no line-length limit), **MD033 off** (inline HTML allowed),
-**MD041 off** (the first line need not be an H1). MD049/MD050 enforce `_italic_` and `**bold**`.
+defaults and would otherwise surprise you: **MD013 off** (no line-length limit), **MD033 with an allowlist** (inline
+HTML only from `allowed_elements` in `.markdownlint.json` — `div`, `p`, `img`, `details`, `table` and friends; an
+element outside it fails the lint), **MD041 off** (the first line need not be an H1). MD049/MD050 enforce `_italic_`
+and `**bold**`.
 
 ## Conventions here
 
