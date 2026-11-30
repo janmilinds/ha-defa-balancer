@@ -17,7 +17,9 @@ Without ``--check``, this installs for the agent CLIs found on ``PATH``:
 - Copilot installs from ``.github/copilot/settings.json`` itself.
 - OpenCode fetches the catalogs in ``opencode.json`` itself when it starts.
 
-A failed install is reported and skipped; it never fails the caller.
+A failed install is reported and skipped, and fails the caller only with ``--strict``, which exits 3 unless Claude Code
+got every plugin. ``--moved`` installs nothing: it exits 0, and says so, when ``.claude/settings.local.json`` holds a
+marketplace at another ref than the pin.
 
 Invoked by script/setup/agent-plugins; not intended to be run directly.
 """
@@ -33,6 +35,9 @@ import tomllib
 
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 CLAUDE_LOCAL = Path(".claude/settings.local.json")
+EXIT_CLAUDE_NOT_INSTALLED = 3
+# A tuple, not `except A, B:`: a cloud setup script runs this before mise installs Python 3.14.
+_LIST_FAILURES = (OSError, subprocess.TimeoutExpired, json.JSONDecodeError)
 COPILOT_SETTINGS = Path(".github/copilot/settings.json")
 CODEX_CONFIG = Path(".codex/config.toml")
 OPENCODE_CONFIG = Path("opencode.json")
@@ -190,7 +195,7 @@ def _claude_installed() -> set[str]:
             ["claude", "plugin", "list", "--json"], capture_output=True, text=True, timeout=TIMEOUT, check=False
         )
         entries = json.loads(result.stdout) if result.returncode == 0 else []
-    except OSError, subprocess.TimeoutExpired, json.JSONDecodeError:
+    except _LIST_FAILURES:
         return set()
     cwd = str(Path.cwd())
     return {
@@ -200,8 +205,9 @@ def _claude_installed() -> set[str]:
     }
 
 
-def install(pins: list[Pin]) -> None:
-    """Install for every agent CLI on PATH; report what was skipped or failed."""
+def install(pins: list[Pin]) -> bool:
+    """Install for every agent CLI on PATH; report what was skipped or failed, and return whether Claude Code got all."""
+    claude_ok = False
     if shutil.which("claude"):
         installed = _claude_installed()
         failed = [
@@ -213,6 +219,7 @@ def install(pins: list[Pin]) -> None:
         if failed:
             print(f"⚠ Claude Code: {len(failed)} step(s) failed, see above; rerun script/setup/agent-plugins")
         else:
+            claude_ok = True
             print("✓ Claude Code: " + ", ".join(f"{p.marketplace}@{p.ref}" for p in pins))
     else:
         print("· Claude Code: claude not on PATH, skipped")
@@ -234,11 +241,37 @@ def install(pins: list[Pin]) -> None:
     print(f"· Copilot: installs from {COPILOT_SETTINGS} itself")
     if OPENCODE_CONFIG.is_file():
         print(f"· OpenCode: fetches the catalogs in {OPENCODE_CONFIG} itself when it starts")
+    return claude_ok
+
+
+def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
+    """The marketplaces this checkout's local Claude Code settings hold at another ref than the pin.
+
+    The local file takes precedence over the project settings, so after a pin bump Claude Code keeps loading the old
+    release until script/setup/agent-plugins runs again.
+
+    A marketplace pointed at a local checkout, or at any source other than a GitHub ref, is the developer's own choice
+    and never counts as moved. claude_commands asks a different question: an install the developer started replaces
+    any local source with the pin, so there every other source counts as moved.
+    """
+    known = local.get("extraKnownMarketplaces", {})
+    return [
+        pin.marketplace
+        for pin in pins
+        if (source := known.get(pin.marketplace, {}).get("source", {})).get("source") == "github"
+        and source.get("ref")
+        and source["ref"] != pin.ref
+    ]
 
 
 def main(argv: list[str]) -> int:
-    """Check, then install unless ``--check`` was given."""
+    """Check, then install unless ``--check`` was given; ``--moved`` only reports a local pin that fell behind."""
     pins = pins_from_settings(_json(CLAUDE_SETTINGS))
+    if "--moved" in argv:
+        moved = moved_marketplaces(pins, _json(CLAUDE_LOCAL))
+        for name in moved:
+            print(f"{CLAUDE_LOCAL} holds {name} at another ref than {CLAUDE_SETTINGS}")
+        return 0 if moved else 1
     codex = codex_pins(tomllib.loads(CODEX_CONFIG.read_text(encoding="utf-8"))) if CODEX_CONFIG.is_file() else []
     copilot = pins_from_settings(_json(COPILOT_SETTINGS))
     opencode = opencode_pins(_json(OPENCODE_CONFIG), pins) if OPENCODE_CONFIG.is_file() else None
@@ -254,8 +287,8 @@ def main(argv: list[str]) -> int:
     if opencode is not None:
         files.append(str(OPENCODE_CONFIG))
     print(f"✓ {', '.join(files[:-1])} and {files[-1]} pin the same plugins")
-    if "--check" not in argv:
-        install(pins)
+    if "--check" not in argv and not install(pins) and "--strict" in argv:
+        return EXIT_CLAUDE_NOT_INSTALLED
     return 0
 
 

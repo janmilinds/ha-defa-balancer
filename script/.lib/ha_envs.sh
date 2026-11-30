@@ -116,6 +116,17 @@ ha_envs_install() {
         if [[ -n $pinned && $pinned != "$version" ]]; then
             printf 'pytest-homeassistant==%s\n' "$version" >"$tmp/override.txt" || exit 1
             if ! uv pip install --requirement requirements_test.txt --override "$tmp/override.txt"; then
+                # Older Home Assistant under newer fixtures does not run: their dependencies and typing assume the
+                # newer release, and the suite stops on import before a single test.
+                if [[ $(ha_release_train "$pinned") != "$(ha_release_train "$version")" ]] &&
+                    ha_version_newer "$pinned" "$version"; then
+                    log_error "pytest-homeassistant $version did not install, and the $pinned fixtures in requirements_test.txt do not run on Home Assistant $version"
+                    log_info "If the output above shows a network or resolver error, fix that and run this again. Otherwise:"
+                    log_info "Either raise homeassistant in hacs.json to $(ha_release_train "$pinned").0,"
+                    log_info "or keep requirements_test.txt out of template sync and pin the release of your minimum there:"
+                    log_info "docs/development/CUSTOMIZATION.md, \"Staying on an older Home Assistant version\""
+                    exit 1
+                fi
                 log_warning "No pytest-homeassistant $version — the tests run the $pinned fixtures against it"
                 uv pip install --requirement requirements_test.txt || exit 1
             fi
