@@ -96,6 +96,33 @@ async def test_udp_listener_ring_buffer_respects_maxlen() -> None:
 
 
 @pytest.mark.unit
+async def test_udp_listener_get_latest_drops_packets_older_than_max_age() -> None:
+    """get_latest(max_age) should leave out packets received more than max_age seconds ago."""
+    listener = UDPBalancerListener("234.222.250.1", 57082, serial=None)
+    loop = asyncio.get_running_loop()
+
+    with patch.object(loop, "time", return_value=100.0):
+        listener.push(_packet(l1=1.0))
+    with patch.object(loop, "time", return_value=105.0):
+        listener.push(_packet(l1=2.0))
+    with patch.object(loop, "time", return_value=120.0):
+        latest = listener.get_latest(max_age=15)
+
+    assert [packet.l1 for packet in latest] == [2.0]
+    assert len(listener.get_latest()) == 2
+
+
+@pytest.mark.unit
+def test_mock_listener_get_latest_empty_when_older_than_max_age() -> None:
+    """MockBalancerListener.get_latest(max_age) returns nothing when its packets are too old."""
+    listener = MockBalancerListener([_packet()])
+
+    with patch.object(listener, "get_last_packet_age", return_value=20.0):
+        assert listener.get_latest(max_age=15) == []
+        assert len(listener.get_latest()) == 1
+
+
+@pytest.mark.unit
 def test_udp_listener_get_last_packet_age_none_without_packets() -> None:
     """get_last_packet_age should return None when no packet has been received."""
     listener = UDPBalancerListener("234.222.250.1", 57082, serial=None)

@@ -32,7 +32,11 @@ class _FakeUDPListener:
         self.stop = AsyncMock()
         self.wait_for_packet = AsyncMock(return_value=True)
 
-    def get_latest(self) -> list[BalancerPacket]:
+    def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
+        """Return the packets, or none when they are older than *max_age*."""
+        age = self.get_last_packet_age()
+        if max_age is not None and (age is None or age > max_age):
+            return []
         return list(self._packets)
 
     def get_last_packet_age(self) -> float | None:
