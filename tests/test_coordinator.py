@@ -112,6 +112,7 @@ async def test_coordinator_fails_no_packets(hass: HomeAssistant) -> None:
     with pytest.raises(UpdateFailed) as err:
         await coordinator._async_update_data()
 
+    assert err.value.translation_domain == DOMAIN
     assert err.value.translation_key == "no_data"
 
 
@@ -132,7 +133,7 @@ async def test_coordinator_stale_timeout_triggers(hass: HomeAssistant, mock_pack
 
     assert err.value.translation_domain == DOMAIN
     assert err.value.translation_key == "stale_data"
-    assert err.value.translation_placeholders == {"timeout": "15", "age": "20.0"}
+    assert err.value.translation_placeholders == {"timeout": "15", "age": "20"}
 
 
 @pytest.mark.unit
@@ -362,6 +363,7 @@ async def test_coordinator_stale_packet_age_none_raises(
     ):
         await coordinator._async_update_data()
 
+    assert err.value.translation_domain == DOMAIN
     assert err.value.translation_key == "no_data"
 
 

@@ -68,7 +68,7 @@
       "message": "Ingen data mottagen från DEFA Balancer."
     },
     "stale_data": {
-      "message": "Ingen data mottagen från DEFA Balancer under de senaste {timeout} sekunderna. Senaste data är {age} sekunder gammal."
+      "message": "Ingen data mottagen från DEFA Balancer under de senaste {timeout} sekunderna. Senaste data är {age} sekunder gamla."
     }
   },
   "issues": {

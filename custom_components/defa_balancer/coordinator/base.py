@@ -126,7 +126,7 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
                 translation_key="stale_data",
                 translation_placeholders={
                     "timeout": str(DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS),
-                    "age": f"{last_packet_age:.1f}",
+                    "age": f"{last_packet_age:.0f}",
                 },
             )
 
