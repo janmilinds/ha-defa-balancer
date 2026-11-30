@@ -63,6 +63,12 @@
     },
     "device_unreachable": {
       "message": "DEFA Balancerista ei ole saatu dataa – tarkista, että laite on päällä ja kytkettynä verkkoon."
+    },
+    "no_data": {
+      "message": "DEFA Balancerista ei ole saatu dataa."
+    },
+    "stale_data": {
+      "message": "DEFA Balancerista ei ole saatu dataa viimeisen {timeout} sekunnin aikana. Viimeisin data on {age} sekuntia vanha."
     }
   },
   "issues": {

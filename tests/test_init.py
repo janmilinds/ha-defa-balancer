@@ -415,8 +415,9 @@ async def test_e2e_unload_entry_removes_sensor_states(
 async def test_e2e_stale_data_marks_entities_unavailable(
     hass: HomeAssistant,
     enable_custom_integrations: None,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """E2E: stale coordinator data marks entities unavailable."""
+    """E2E: stale coordinator data marks entities unavailable and logs the translated reason."""
     entry = _mock_entry()
     entry.add_to_hass(hass)
 
@@ -435,12 +436,16 @@ async def test_e2e_stale_data_marks_entities_unavailable(
         l1_entity = next(item for item in entities if item.unique_id.endswith("_l1"))
 
         listener.packet_age = 20.0
-        await entry.runtime_data.coordinator.async_request_refresh()
+        async_fire_time_changed(hass, utcnow() + timedelta(seconds=DEFAULT_UPDATE_INTERVAL_SECONDS + 1))
         await hass.async_block_till_done()
 
         state = hass.states.get(l1_entity.entity_id)
         assert state is not None
         assert state.state == "unavailable"
+
+    assert "No data received from DEFA Balancer in the last 15 seconds. The latest data is 20 seconds old" in (
+        caplog.text
+    )
 
 
 @pytest.mark.integration

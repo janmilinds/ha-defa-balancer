@@ -119,11 +119,15 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
             self._track_unavailable_state()
             last_packet_age = self._listener.get_last_packet_age()
             if last_packet_age is None:
-                raise UpdateFailed("No data received")
+                raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_data")
 
             raise UpdateFailed(
-                f"No data received in the last {DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS} "
-                f"seconds (latest data {last_packet_age:.1f}s ago)"
+                translation_domain=DOMAIN,
+                translation_key="stale_data",
+                translation_placeholders={
+                    "timeout": str(DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS),
+                    "age": f"{last_packet_age:.0f}",
+                },
             )
 
         self._clear_unavailable_state()

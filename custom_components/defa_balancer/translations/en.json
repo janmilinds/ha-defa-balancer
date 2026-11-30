@@ -63,6 +63,12 @@
     },
     "device_unreachable": {
       "message": "No data received from DEFA Balancer – check device is powered on and reachable."
+    },
+    "no_data": {
+      "message": "No data received from DEFA Balancer."
+    },
+    "stale_data": {
+      "message": "No data received from DEFA Balancer in the last {timeout} seconds. The latest data is {age} seconds old."
     }
   },
   "issues": {
