@@ -1,5 +1,6 @@
 """Tests for DEFA Balancer coordinator."""
 
+import asyncio
 from datetime import timedelta
 import logging
 from unittest.mock import patch
@@ -23,7 +24,11 @@ from custom_components.defa_balancer.const import (
     ISSUE_ID_DEVICE_UNREACHABLE_PREFIX,
 )
 from custom_components.defa_balancer.coordinator import DEFABalancerDataUpdateCoordinator
-from custom_components.defa_balancer.coordinator.listeners import MockBalancerListener
+from custom_components.defa_balancer.coordinator.listeners import (
+    BalancerListener,
+    MockBalancerListener,
+    UDPBalancerListener,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -43,7 +48,7 @@ def _make_config_entry(**kwargs: object) -> MockConfigEntry:
 
 def _make_coordinator(
     hass: HomeAssistant,
-    listener: MockBalancerListener,
+    listener: BalancerListener,
     config_entry: MockConfigEntry,
 ) -> DEFABalancerDataUpdateCoordinator:
     """Instantiate coordinator with given fixtures."""
@@ -350,3 +355,25 @@ async def test_coordinator_stale_packet_age_none_raises(
         pytest.raises(UpdateFailed, match="No data received"),
     ):
         await coordinator._async_update_data()
+
+
+@pytest.mark.unit
+async def test_coordinator_ignores_packets_from_before_an_outage(hass: HomeAssistant) -> None:
+    """After an outage, only packets received since recovery are averaged."""
+    config_entry = _make_config_entry()
+    config_entry.add_to_hass(hass)
+    listener = UDPBalancerListener("234.222.250.1", 57082, serial=None)
+    coordinator = _make_coordinator(hass, listener, config_entry)
+    loop = asyncio.get_running_loop()
+    before_outage = loop.time() - 100.0
+
+    for packet_index in range(24):
+        with patch.object(loop, "time", return_value=before_outage + packet_index / 2):
+            listener.push(BalancerPacket(serial=FAKE_SERIAL, l1=20.0, l2=20.0, l3=20.0, firmware=FAKE_FIRMWARE))
+    listener.push(BalancerPacket(serial=FAKE_SERIAL, l1=1.0, l2=2.0, l3=3.0, firmware=FAKE_FIRMWARE))
+
+    data = await coordinator._async_update_data()
+
+    assert data[DATA_L1] == 1.0
+    assert data[DATA_L2] == 2.0
+    assert data[DATA_L3] == 3.0

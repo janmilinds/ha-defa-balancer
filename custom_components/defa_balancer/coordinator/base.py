@@ -114,16 +114,12 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
 
     async def _async_update_data(self) -> dict[str, float | int | str]:
         """Aggregate latest packet values for sensors."""
-        packets = self._listener.get_latest()
+        packets = self._listener.get_latest(max_age=DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS)
         if not packets:
             self._track_unavailable_state()
-            raise UpdateFailed("No data received")
-
-        last_packet_age = self._listener.get_last_packet_age()
-        if last_packet_age is None or last_packet_age > DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS:
-            self._track_unavailable_state()
+            last_packet_age = self._listener.get_last_packet_age()
             if last_packet_age is None:
-                raise UpdateFailed(f"No data received in the last {DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS} seconds")
+                raise UpdateFailed("No data received")
 
             raise UpdateFailed(
                 f"No data received in the last {DEFAULT_UNAVAILABLE_TIMEOUT_SECONDS} "

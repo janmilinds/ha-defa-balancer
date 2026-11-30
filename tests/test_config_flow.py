@@ -9,6 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.defa_balancer.api import BalancerPacket
 from custom_components.defa_balancer.config_flow_handler.config_flow import DEFABalancerConfigFlowHandler
 from custom_components.defa_balancer.const import CONF_SERIAL, DOMAIN
+from custom_components.defa_balancer.coordinator import MockBalancerListener
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -27,22 +28,18 @@ class _FakeScanListener:
         return [FAKE_SERIAL]
 
 
-class _FakeUDPListener:
+class _FakeUDPListener(MockBalancerListener):
     """Minimal setup listener used after config flow entry creation."""
 
     def __init__(self, packets: list[BalancerPacket]) -> None:
-        self._packets = packets
+        super().__init__(packets)
         self.packet_age = 0.0
         self.start = AsyncMock()
         self.stop = AsyncMock()
         self.wait_for_packet = AsyncMock(return_value=True)
 
-    def get_latest(self) -> list[BalancerPacket]:
-        """Return latest packets snapshot."""
-        return list(self._packets)
-
     def get_last_packet_age(self) -> float | None:
-        """Return packet freshness for coordinator checks."""
+        """Return the age set by the test, or None without packets."""
         if not self._packets:
             return None
         return self.packet_age
