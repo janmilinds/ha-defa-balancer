@@ -49,12 +49,17 @@
       "init": {
         "title": "Configure DEFA Balancer options",
         "data": {
-          "phase_voltage": "Phase voltage (V)"
+          "phase_voltage": "Phase voltage (V)",
+          "relay_source": "Relay source IP (optional)"
         },
         "data_description": {
-          "phase_voltage": "Phase voltage in volts (V), constrained to 100–250 V. Default is 230 V. This is used to calculate power from current readings. Note, that actual real-world voltage may vary depending on time, location and condition of the electrical grid, so power calculation are only approximate."
+          "phase_voltage": "Phase voltage in volts (V), constrained to 100–250 V. Default is 230 V. This is used to calculate power from current readings. Note, that actual real-world voltage may vary depending on time, location and condition of the electrical grid, so power calculation are only approximate.",
+          "relay_source": "Leave empty to receive multicast from a Balancer on the same network. If a relay forwards the Balancer's packets from another VLAN, enter the relay's IPv4 address. Only packets from that address are then accepted."
         }
       }
+    },
+    "error": {
+      "invalid_relay_source": "Enter a single IPv4 address, for example 192.168.40.111."
     }
   },
   "exceptions": {
