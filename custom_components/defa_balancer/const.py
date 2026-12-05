@@ -21,6 +21,7 @@ CONF_MULTICAST_PORT = "multicast_port"
 CONF_PHASE_VOLTAGE = "phase_voltage"
 CONF_SERIAL = "serial"
 CONF_UPDATE_INTERVAL = "update_interval"
+CONF_RELAY_SOURCE = "relay_source"
 
 DATA_L1 = "l1"
 DATA_L2 = "l2"
