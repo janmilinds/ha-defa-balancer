@@ -8,10 +8,12 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.components import network
 
 from .const import (
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
+    CONF_RELAY_SOURCE,
     CONF_SERIAL,
     CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
@@ -56,10 +58,18 @@ async def async_setup_entry(
     entry: DEFABalancerConfigEntry,
 ) -> None:
     """Set up DEFA Balancer from a config entry."""
+    relay_source = (entry.options.get(CONF_RELAY_SOURCE) or "").strip() or None
+    bind_address = None
+    if relay_source:
+        bind_address = await network.async_get_source_ip(hass, target_ip=relay_source)
+        LOGGER.info("Relay mode: listening on %s, accepting only %s", bind_address, relay_source)
+    
     listener = UDPBalancerListener(
         multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
         multicast_port=entry.data.get(CONF_MULTICAST_PORT, DEFAULT_MULTICAST_PORT),
         serial=entry.data.get(CONF_SERIAL),
+        relay_source=relay_source,
+        bind_address=bind_address,
     )
     try:
         await listener.start()
