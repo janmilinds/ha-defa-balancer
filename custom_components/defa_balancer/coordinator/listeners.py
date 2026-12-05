@@ -15,6 +15,8 @@ class BalancerListener(ABC):
     """Abstract listener for Balancer packets."""
 
     @abstractmethod
+
+    
     async def start(self) -> None:
         """Start receiving packets."""
 
