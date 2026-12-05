@@ -84,16 +84,16 @@ class UDPBalancerListener(BalancerListener):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
         try:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                if self.relay_source:
+            if self.relay_source:
                 # Relay mode: one local address (never all interfaces).
                 if not self._bind_address:
                     raise OSError("No local address found for relay source")
                 sock.bind((self._bind_address, self._multicast_port))
             else:
-            sock.bind((self._multicast_group, self._multicast_port))
-            # Use fixed-size ip_mreq layout for cross-platform compatibility.
-            mreq = struct.pack("=4s4s", socket.inet_aton(self._multicast_group), socket.inet_aton("0.0.0.0"))
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+                sock.bind((self._multicast_group, self._multicast_port))
+                # Use fixed-size ip_mreq layout for cross-platform compatibility.
+                mreq = struct.pack("=4s4s", socket.inet_aton(self._multicast_group), socket.inet_aton("0.0.0.0"))
+                sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
             
             sock.setblocking(False)
 
