@@ -38,7 +38,8 @@ class _DatagramProtocol(asyncio.DatagramProtocol):
         self._listener = listener
 
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
-        del addr
+        if self._listener.relay_source and addr[0] != self._listener.relay_source:
+            return
         packet = parse_packet(data)
         if packet is None:
             return
@@ -59,11 +60,15 @@ class UDPBalancerListener(BalancerListener):
         serial: str | None,
         *,
         buffer_size: int = 25,
+        relay_source: str | None = None,
+        bind_address: str | None = None,
     ) -> None:
         """Initialize listener with multicast endpoint and optional serial filter."""
         self._multicast_group = multicast_group
         self._multicast_port = multicast_port
         self.serial = serial
+        self.relay_source = relay_source
+        self._bind_address = bind_address
         self._buffer: deque[tuple[float, BalancerPacket]] = deque(maxlen=buffer_size)
         self._transport: asyncio.DatagramTransport | None = None
         self._packet_event: asyncio.Event = asyncio.Event()
@@ -77,11 +82,17 @@ class UDPBalancerListener(BalancerListener):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
         try:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                if self.relay_source:
+                # Relay mode: one local address (never all interfaces).
+                if not self._bind_address:
+                    raise OSError("No local address found for relay source")
+                sock.bind((self._bind_address, self._multicast_port))
+            else:
             sock.bind((self._multicast_group, self._multicast_port))
-
             # Use fixed-size ip_mreq layout for cross-platform compatibility.
             mreq = struct.pack("=4s4s", socket.inet_aton(self._multicast_group), socket.inet_aton("0.0.0.0"))
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+            
             sock.setblocking(False)
 
             loop = asyncio.get_running_loop()
