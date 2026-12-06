@@ -392,7 +392,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return serials
 
         await asyncio.sleep(SCAN_TIMEOUT_RETRY)
-get_all_serials()
+        return self._listener.get_all_serials()
 
     async def _stop_listener(self) -> None:
         """Stop and discard the active listener."""
