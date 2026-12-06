@@ -20,14 +20,14 @@ from custom_components.defa_balancer import (
     async_unload_entry,
 )
 from custom_components.defa_balancer.api import BalancerPacket
-from custom_components.defa_balancer.const import ISSUE_ID_DEVICE_UNREACHABLE_PREFIX
+from custom_components.defa_balancer.const import CONF_RELAY_SOURCE, ISSUE_ID_DEVICE_UNREACHABLE_PREFIX
 from custom_components.defa_balancer.coordinator import MockBalancerListener
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util.dt import utcnow
-from tests.test_constants import FAKE_SERIAL
+from tests.test_constants import FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
 
 
 def _mock_entry() -> MockConfigEntry:
@@ -123,6 +123,42 @@ async def test_async_setup_entry_success(hass: HomeAssistant) -> None:
     assert entry.runtime_data.listener is listener
     assert entry.runtime_data.coordinator is coordinator
 
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("relay", "bind_address"),
+    [(FAKE_RELAY_IP, FAKE_LISTEN_IP), (None, None)],
+    ids=["relay", "multicast"],
+)
+async def test_async_setup_entry_reads_relay_from_entry_data(
+    hass: HomeAssistant, relay: str | None, bind_address: str | None
+) -> None:
+    """The relay IP comes from the entry data; entries without it keep using multicast."""
+    data = dict(_mock_entry().data)
+    if relay:
+        data[CONF_RELAY_SOURCE] = relay
+    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="relay_test")
+    entry.add_to_hass(hass)
+
+    listener = MagicMock()
+    listener.start = AsyncMock()
+    listener.wait_for_packet = AsyncMock(return_value=True)
+    listener.stop = AsyncMock()
+    coordinator = MagicMock()
+    coordinator.async_config_entry_first_refresh = AsyncMock()
+    source_ip = AsyncMock(return_value=FAKE_LISTEN_IP)
+
+    with (
+        patch("custom_components.defa_balancer.UDPBalancerListener", return_value=listener) as listener_cls,
+        patch("custom_components.defa_balancer.DEFABalancerDataUpdateCoordinator", return_value=coordinator),
+        patch("custom_components.defa_balancer.network.async_get_source_ip", source_ip),
+        patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock(return_value=True)),
+    ):
+        await async_setup_entry(hass, entry)
+
+    assert listener_cls.call_args.kwargs["relay_source"] == relay
+    assert listener_cls.call_args.kwargs["bind_address"] == bind_address
+    assert source_ip.await_count == (1 if relay else 0)
+    
 
 @pytest.mark.integration
 async def test_setup_retry_reason_is_translated_when_no_packets(
