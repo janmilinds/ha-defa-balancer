@@ -1,6 +1,7 @@
 """Tests for listener edge cases."""
 
 import asyncio
+import logging
 import socket
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -11,8 +12,11 @@ from custom_components.defa_balancer.coordinator.listeners import (
     MockBalancerListener,
     UDPBalancerListener,
     _DatagramProtocol,
+    _local_address_towards,
 )
 from tests.test_constants import FAKE_FIRMWARE, FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
+
+_LISTENERS = "custom_components.defa_balancer.coordinator.listeners"
 
 
 def _packet(serial: str = FAKE_SERIAL, l1: float = 1.0, l2: float = 1.0, l3: float = 1.0) -> BalancerPacket:
@@ -226,47 +230,51 @@ async def test_udp_listener_binds_to_multicast_group() -> None:
 
     sock.bind.assert_called_once_with(("234.222.250.1", 57082))
 
+
 @pytest.mark.unit
 async def test_udp_listener_relay_mode_binds_to_local_address() -> None:
     """Relay mode binds to one local address, never all interfaces, and joins no group."""
-    listener = UDPBalancerListener(
-        "234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP, bind_address=FAKE_LISTEN_IP
-    )
+    listener = UDPBalancerListener("234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP)
     sock = MagicMock()
     loop = asyncio.get_running_loop()
     with (
-        patch("custom_components.defa_balancer.coordinator.listeners.socket.socket", return_value=sock),
+        patch(f"{_LISTENERS}._local_address_towards", return_value=FAKE_LISTEN_IP) as local_address,
+        patch(f"{_LISTENERS}.socket.socket", return_value=sock),
         patch.object(loop, "create_datagram_endpoint", AsyncMock(return_value=(MagicMock(), MagicMock()))),
     ):
         await listener.start()
 
+    local_address.assert_called_once_with(FAKE_RELAY_IP)
     sock.bind.assert_called_once_with((FAKE_LISTEN_IP, 57082))
+    assert listener.bind_address == FAKE_LISTEN_IP
     assert all(call.args[1] != socket.IP_ADD_MEMBERSHIP for call in sock.setsockopt.call_args_list)
 
 
 @pytest.mark.unit
-async def test_udp_listener_relay_mode_without_bind_address_raises() -> None:
-    """Relay mode without a local address raises OSError and closes the socket."""
+async def test_udp_listener_relay_mode_without_route_raises() -> None:
+    """Relay mode with no route to the relay raises OSError before opening the listening socket."""
     listener = UDPBalancerListener("234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP)
-    sock = MagicMock()
     with (
-        patch("custom_components.defa_balancer.coordinator.listeners.socket.socket", return_value=sock),
+        patch(f"{_LISTENERS}._local_address_towards", return_value=None),
+        patch(f"{_LISTENERS}.socket.socket") as socket_cls,
         pytest.raises(OSError),
     ):
         await listener.start()
 
-    sock.bind.assert_not_called()
-    sock.close.assert_called_once()
+    socket_cls.assert_not_called()
 
 
 @pytest.mark.unit
-async def test_datagram_protocol_relay_mode_filters_source() -> None:
-    """In relay mode only packets from the relay address are accepted."""
+async def test_datagram_protocol_relay_mode_filters_source(caplog: pytest.LogCaptureFixture) -> None:
+    """In relay mode only packets from the relay address are accepted; another source is logged once."""
     listener = UDPBalancerListener("234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP)
     protocol = _DatagramProtocol(listener)
 
-    protocol.datagram_received(_build_packet_bytes(), ("192.168.40.99", 57082))
+    with caplog.at_level(logging.DEBUG, logger="custom_components.defa_balancer"):
+        protocol.datagram_received(_build_packet_bytes(), ("192.168.40.99", 57082))
+        protocol.datagram_received(_build_packet_bytes(), ("192.168.40.99", 57082))
     assert listener.get_latest() == []
+    assert sum("192.168.40.99" in record.getMessage() for record in caplog.records) == 1
 
     protocol.datagram_received(_build_packet_bytes(), (FAKE_RELAY_IP, 57082))
     assert len(listener.get_latest()) == 1
@@ -372,3 +380,17 @@ async def test_udp_listener_receives_real_multicast_packet(socket_enabled: None)
             sender.close()
     finally:
         await listener.stop()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("connect_error", "expected"), [(None, FAKE_LISTEN_IP), (OSError(101, "Network is unreachable"), None)]
+)
+def test_local_address_towards_uses_the_routed_source(connect_error: OSError | None, expected: str | None) -> None:
+    """The local address is the one the route to the relay uses, or None without a route."""
+    probe = MagicMock()
+    probe.__enter__.return_value = probe
+    probe.connect.side_effect = connect_error
+    probe.getsockname.return_value = (FAKE_LISTEN_IP, 40000)
+    with patch(f"{_LISTENERS}.socket.socket", return_value=probe):
+        assert _local_address_towards(FAKE_RELAY_IP) == expected

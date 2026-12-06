@@ -4,9 +4,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from custom_components.defa_balancer.const import CONF_RELAY_SOURCE
 from custom_components.defa_balancer.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.core import HomeAssistant
-from tests.test_constants import FAKE_FIRMWARE, FAKE_SERIAL
+from tests.test_constants import FAKE_FIRMWARE, FAKE_RELAY_IP, FAKE_SERIAL
 
 
 def _mock_entry(serial: str = FAKE_SERIAL) -> MagicMock:
@@ -82,3 +83,12 @@ async def test_diagnostics_with_last_exception(hass: HomeAssistant) -> None:
     result = await async_get_config_entry_diagnostics(hass, entry)
 
     assert result["coordinator"]["last_exception"] == "test error"
+
+
+@pytest.mark.unit
+async def test_diagnostics_redacts_relay_address(hass: HomeAssistant) -> None:
+    """The relay's address is part of the user's network layout and is redacted."""
+    entry = _mock_entry()
+    entry.data = {**entry.data, CONF_RELAY_SOURCE: FAKE_RELAY_IP}
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["entry"]["data"][CONF_RELAY_SOURCE] == "**REDACTED**"

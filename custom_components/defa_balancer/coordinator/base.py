@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.defa_balancer.const import (
     CONF_PHASE_VOLTAGE,
+    CONF_RELAY_SOURCE,
     DATA_FIRMWARE,
     DATA_L1,
     DATA_L1_POWER,
@@ -80,6 +81,7 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
         if now - self._offline_since < DEFAULT_OFFLINE_REPAIRS_THRESHOLD_SECONDS:
             return
 
+        relay = self.config_entry.data.get(CONF_RELAY_SOURCE)
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -88,7 +90,8 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
             is_fixable=False,
             is_persistent=True,
             severity=ir.IssueSeverity.ERROR,
-            translation_key="device_unreachable",
+            translation_key="device_unreachable_relay" if relay else "device_unreachable",
+            translation_placeholders={"relay": relay} if relay else None,
         )
         self._offline_issue_created = True
 

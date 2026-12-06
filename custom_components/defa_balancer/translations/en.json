@@ -2,7 +2,7 @@
   "config": {
     "progress": {
       "scanning": "Scanning devices from network, this may take 2 to 10 seconds",
-      "relay_scanning": "Listening for packets from the relay at {relay}, this may take 2 to 10 seconds"
+      "relay_scanning": "Fetching the Balancer's data through the relay at {relay}, this may take 2 to 10 seconds"
     },
     "step": {
       "user": {
@@ -22,7 +22,7 @@
           "relay": "Balancer on another network"
         },
         "menu_option_descriptions": {
-          "relay": "Requires a relay that forwards the Balancer's packets to Home Assistant."
+          "relay": "Requires a relay that forwards the Balancer's data to Home Assistant."
         }
       },
       "already_configured": {
@@ -33,24 +33,24 @@
           "relay": "Balancer on another network"
         },
         "menu_option_descriptions": {
-          "relay": "Requires a relay that forwards the Balancer's packets to Home Assistant."
+          "relay": "Requires a relay that forwards the Balancer's data to Home Assistant."
         }
       },
       "relay": {
         "title": "Balancer on another network",
-        "description": "Multicast does not cross networks, so the Balancer's packets need a relay: a small service on the Balancer's network that forwards each packet to Home Assistant.\n\nConfigure the relay to send to Home Assistant's address on UDP port **57082**, and allow that traffic in your firewall.",
+        "description": "The Balancer sends its data only within its own network, so from another network it needs a relay: a small service on the Balancer's network that forwards the data to Home Assistant.\n\nConfigure the relay to send to Home Assistant's address on UDP port **57082**, and allow that traffic in your firewall.",
         "data": {
           "relay_source": "Relay IP address"
         },
         "data_description": {
-          "relay_source": "The address of the relay, not of the Balancer. Only packets from this address are accepted."
+          "relay_source": "The address of the relay, not of the Balancer. Home Assistant accepts data only from this address."
         }
       },
       "relay_failed": {
-        "title": "No packets from the relay",
-        "description": "Home Assistant received no DEFA Balancer packets from **{relay}**.\n\nVerify:\n- The relay is running and on the same network as the Balancer\n- The relay sends to **{listen_address}**, UDP port **{port}**, the address Home Assistant listens on for this relay\n- Your firewall allows UDP port {port} from the relay to Home Assistant\n- The relay address above is correct",
+        "title": "No data from the relay",
+        "description": "Home Assistant received no DEFA Balancer data through the relay at **{relay}**.\n\nVerify:\n- The relay is running and on the same network as the Balancer\n- The relay sends to Home Assistant's address **{listen_address}**, UDP port **{port}**\n- Your firewall allows UDP port {port} from the relay to Home Assistant\n- The relay address above is correct",
         "menu_options": {
-          "relay_scanning": "Listen again",
+          "relay_scanning": "Try again",
           "relay": "Change the relay address",
           "user": "Search this network instead"
         }
@@ -64,42 +64,41 @@
       },
       "connection_error": {
         "title": "Connection error",
-        "description": "Home Assistant could not start listening.\n\nCheck network and host settings, then try again."
+        "description": "Home Assistant could not start receiving the Balancer's data.\n\nCheck the network settings of the device running Home Assistant, then try again."
       },
       "reconfigure": {
         "title": "Change the connection",
-        "description": "DEFA Balancer **{serial}** is connected through the relay at **{relay}** (\"-\" means this network). Where is it now?",
+        "description": "Where is DEFA Balancer **{serial}** now?",
         "menu_options": {
           "reconfigure_local": "On this network",
           "reconfigure_relay": "Balancer on another network"
         },
         "menu_option_descriptions": {
-          "reconfigure_local": "Home Assistant receives the Balancer's multicast directly.",
-          "reconfigure_relay": "Requires a relay that forwards the Balancer's packets to Home Assistant."
+          "reconfigure_local": "Home Assistant receives the Balancer's data directly.",
+          "reconfigure_relay": "Requires a relay that forwards the Balancer's data to Home Assistant."
         }
       },
       "reconfigure_relay": {
         "title": "Balancer on another network",
-        "description": "DEFA Balancer **{serial}**\n\nEnter the address of the relay that forwards the Balancer's packets. Home Assistant checks that the same Balancer answers before saving.",
+        "description": "DEFA Balancer **{serial}**\n\nEnter the address of the relay that forwards the Balancer's data. Before saving, Home Assistant checks that the data comes from the same Balancer.",
         "data": {
           "relay_source": "Relay IP address"
         },
         "data_description": {
-          "relay_source": "The address of the relay, not of the Balancer. Only packets from this address are accepted."
+          "relay_source": "The address of the relay, not of the Balancer. Home Assistant accepts data only from this address."
         }
       }
     },
     "error": {
-      "cannot_connect": "Unable to open the multicast socket. Check that multicast UDP traffic is allowed on the network.",
+      "cannot_connect": "Could not start receiving the Balancer's data. Check the network settings of the device running Home Assistant, then try again.",
       "no_device_found": "No DEFA Balancer found.",
-      "invalid_relay_source": "Enter a single IPv4 address, for example 192.168.40.20.",
-      "no_packets": "No packets received from this relay. Check the relay and firewall, then try again."
+      "invalid_relay_source": "Enter the relay's IPv4 address, for example 192.168.40.20.",
+      "no_packets": "No data arrived from this relay. Check the relay and firewall, then try again."
     },
     "abort": {
       "already_configured": "DEFA Balancer ({serial}) is already configured.",
       "no_device_found": "No DEFA Balancer found on this network. Nothing was changed.",
-      "wrong_device": "Packets arrived from DEFA Balancer **{found}**, not from **{expected}**. Nothing was changed. To add that Balancer, set it up as a new device.",
-      "reconfigure_successful": "Re-configuration was successful"
+      "wrong_device": "The data came from DEFA Balancer **{found}**, not from **{expected}**. Nothing was changed. To add that Balancer, set it up as a new device."
     }
   },
   "options": {
@@ -117,7 +116,7 @@
   },
   "exceptions": {
     "cannot_listen": {
-      "message": "Could not open the multicast socket: {error}"
+      "message": "Could not start receiving the Balancer's data: {error}"
     },
     "device_unreachable": {
       "message": "No data received from DEFA Balancer – check device is powered on and reachable."
@@ -133,19 +132,41 @@
     "device_unreachable": {
       "title": "Device unreachable",
       "description": "The DEFA Balancer has stopped sending data to Home Assistant. Check the following:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked\n- Restart the device by turning its power off and on\n\nThe issue will clear automatically after data starts arriving again."
+    },
+    "device_unreachable_relay": {
+      "title": "Device unreachable",
+      "description": "The DEFA Balancer has stopped sending data to Home Assistant through the relay at **{relay}**. Check the following:\n- Device is powered on\n- Device is connected to the network\n- The relay is running and on the same network as the Balancer\n- The relay sends to Home Assistant on UDP port 57082\n- Your firewall allows UDP port 57082 from the relay to Home Assistant\n- Restart the device by turning its power off and on\n\nIf the Balancer has moved to another network, change its connection with **Reconfigure** on the DEFA Balancer integration page.\n\nThe issue will clear automatically after data starts arriving again."
     }
   },
   "entity": {
     "sensor": {
-      "l1_current": { "name": "L1 Current" },
-      "l2_current": { "name": "L2 Current" },
-      "l3_current": { "name": "L3 Current" },
-      "l1_power": { "name": "L1 Power" },
-      "l2_power": { "name": "L2 Power" },
-      "l3_power": { "name": "L3 Power" },
-      "total_power": { "name": "Total Power" },
-      "firmware": { "name": "Firmware" },
-      "packet_count": { "name": "Packet Count" }
+      "l1_current": {
+        "name": "L1 Current"
+      },
+      "l2_current": {
+        "name": "L2 Current"
+      },
+      "l3_current": {
+        "name": "L3 Current"
+      },
+      "l1_power": {
+        "name": "L1 Power"
+      },
+      "l2_power": {
+        "name": "L2 Power"
+      },
+      "l3_power": {
+        "name": "L3 Power"
+      },
+      "total_power": {
+        "name": "Total Power"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "packet_count": {
+        "name": "Packet Count"
+      }
     }
   }
 }

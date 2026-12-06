@@ -27,7 +27,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util.dt import utcnow
-from tests.test_constants import FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
+from tests.test_constants import FAKE_RELAY_IP, FAKE_SERIAL
 
 
 def _mock_entry() -> MockConfigEntry:
@@ -95,9 +95,13 @@ async def test_async_setup_deletes_issues_of_removed_entries(hass: HomeAssistant
 
 
 @pytest.mark.unit
-async def test_async_setup_entry_success(hass: HomeAssistant) -> None:
-    """Test async_setup_entry creates runtime data and forwards platforms."""
-    entry = _mock_entry()
+@pytest.mark.parametrize("relay", [None, FAKE_RELAY_IP], ids=["multicast", "relay"])
+async def test_async_setup_entry_success(hass: HomeAssistant, relay: str | None) -> None:
+    """Test async_setup_entry creates runtime data and forwards platforms, listening through the relay if set."""
+    data = dict(_mock_entry().data)
+    if relay:
+        data[CONF_RELAY_SOURCE] = relay
+    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="setup_test")
     entry.add_to_hass(hass)
 
     listener = MagicMock()
@@ -109,7 +113,7 @@ async def test_async_setup_entry_success(hass: HomeAssistant) -> None:
     coordinator.async_config_entry_first_refresh = AsyncMock()
 
     with (
-        patch("custom_components.defa_balancer.UDPBalancerListener", return_value=listener),
+        patch("custom_components.defa_balancer.UDPBalancerListener", return_value=listener) as listener_cls,
         patch("custom_components.defa_balancer.DEFABalancerDataUpdateCoordinator", return_value=coordinator),
         patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock(return_value=True)) as forward,
     ):
@@ -119,46 +123,11 @@ async def test_async_setup_entry_success(hass: HomeAssistant) -> None:
     listener.wait_for_packet.assert_awaited_once_with(timeout=5.0)
     coordinator.async_config_entry_first_refresh.assert_awaited_once()
     forward.assert_awaited_once()
+    assert listener_cls.call_args.kwargs["relay_source"] == relay
 
     assert entry.runtime_data.listener is listener
     assert entry.runtime_data.coordinator is coordinator
 
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("relay", "bind_address"),
-    [(FAKE_RELAY_IP, FAKE_LISTEN_IP), (None, None)],
-    ids=["relay", "multicast"],
-)
-async def test_async_setup_entry_reads_relay_from_entry_data(
-    hass: HomeAssistant, relay: str | None, bind_address: str | None
-) -> None:
-    """The relay IP comes from the entry data; entries without it keep using multicast."""
-    data = dict(_mock_entry().data)
-    if relay:
-        data[CONF_RELAY_SOURCE] = relay
-    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="relay_test")
-    entry.add_to_hass(hass)
-
-    listener = MagicMock()
-    listener.start = AsyncMock()
-    listener.wait_for_packet = AsyncMock(return_value=True)
-    listener.stop = AsyncMock()
-    coordinator = MagicMock()
-    coordinator.async_config_entry_first_refresh = AsyncMock()
-    source_ip = AsyncMock(return_value=FAKE_LISTEN_IP)
-
-    with (
-        patch("custom_components.defa_balancer.UDPBalancerListener", return_value=listener) as listener_cls,
-        patch("custom_components.defa_balancer.DEFABalancerDataUpdateCoordinator", return_value=coordinator),
-        patch("custom_components.defa_balancer.network.async_get_source_ip", source_ip),
-        patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock(return_value=True)),
-    ):
-        await async_setup_entry(hass, entry)
-
-    assert listener_cls.call_args.kwargs["relay_source"] == relay
-    assert listener_cls.call_args.kwargs["bind_address"] == bind_address
-    assert source_ip.await_count == (1 if relay else 0)
-    
 
 @pytest.mark.integration
 async def test_setup_retry_reason_is_translated_when_no_packets(
@@ -245,7 +214,7 @@ async def test_setup_retries_when_listener_cannot_start(
         await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert entry.reason == "Could not open the multicast socket: [Errno 19] No such device"
+    assert entry.reason == "Could not start receiving the Balancer's data: [Errno 19] No such device"
     listener.wait_for_packet.assert_not_awaited()
 
 

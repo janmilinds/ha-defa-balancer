@@ -10,6 +10,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.defa_balancer.api import BalancerPacket
 from custom_components.defa_balancer.const import (
+    CONF_RELAY_SOURCE,
     CONF_SERIAL,
     DATA_L1,
     DATA_L1_POWER,
@@ -32,7 +33,7 @@ from custom_components.defa_balancer.coordinator.listeners import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from tests.test_constants import FAKE_FIRMWARE, FAKE_SERIAL
+from tests.test_constants import FAKE_FIRMWARE, FAKE_RELAY_IP, FAKE_SERIAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -191,12 +192,23 @@ async def test_coordinator_uses_phase_voltage_230(
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("entry_data", "translation_key", "placeholders"),
+    [
+        ({}, "device_unreachable", None),
+        ({CONF_RELAY_SOURCE: FAKE_RELAY_IP}, "device_unreachable_relay", {"relay": FAKE_RELAY_IP}),
+    ],
+    ids=["this_network", "relay"],
+)
 async def test_coordinator_creates_unreachable_issue_after_threshold(
     hass: HomeAssistant,
     mock_packets: list[BalancerPacket],
+    entry_data: dict[str, str],
+    translation_key: str,
+    placeholders: dict[str, str] | None,
 ) -> None:
-    """Test warning issue is created after continuous offline period."""
-    config_entry = _make_config_entry()
+    """Test warning issue is created after continuous offline period; a relay entry's issue names the relay."""
+    config_entry = _make_config_entry(**entry_data)
     config_entry.add_to_hass(hass)
     listener = MockBalancerListener(packets=mock_packets)
     coordinator = _make_coordinator(hass, listener, config_entry)
@@ -219,7 +231,8 @@ async def test_coordinator_creates_unreachable_issue_after_threshold(
 
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     assert issue is not None
-    assert issue.translation_key == "device_unreachable"
+    assert issue.translation_key == translation_key
+    assert issue.translation_placeholders == placeholders
     assert issue.severity == ir.IssueSeverity.ERROR
     assert issue.is_fixable is False
     assert issue.is_persistent is True
