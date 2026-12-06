@@ -9,7 +9,7 @@
 - [x] `appropriate-polling` — Not a polling integration (`local_push`); DataUpdateCoordinator reads from a ring buffer on a 10 s interval
 - [x] `brands` — Brand assets in `custom_components/defa_balancer/brand/` (icon, logo, @2x variants)
 - [x] `common-modules` — Base entity in `entity/base.py`, coordinator in `coordinator/`, data class in `data.py`
-- [x] `config-flow-test-coverage` — Config flow tests cover user, scanning, select, retry, already_configured, connection_error, and options flows (full coverage)
+- [x] `config-flow-test-coverage` — Config flow tests cover user, scanning, select, retry, already_configured, connection_error, relay, reconfigure and options flows (full coverage)
 - [x] `config-flow` — UI-based config flow with device scanning
   - [x] Uses `data_description` for options flow fields
   - [x] `ConfigEntry.data` for immutable setup data; `ConfigEntry.options` for user-changeable phase voltage
@@ -22,7 +22,7 @@
 - [x] `entity-unique-id` — Unique ID = `{entry_id}_{description.key}`, set in base entity
 - [x] `has-entity-name` — `_attr_has_entity_name = True` in `DEFABalancerEntity`
 - [x] `runtime-data` — `DEFABalancerData` dataclass stored on `entry.runtime_data`
-- [x] `test-before-configure` — Config flow scans for UDP multicast packets before allowing device selection
+- [x] `test-before-configure` — Config flow scans for UDP multicast packets, or listens through the relay, before allowing device selection
 - [x] `test-before-setup` — `async_config_entry_first_refresh()` called; raises `ConfigEntryNotReady` if device unreachable
 - [x] `unique-config-entry` — `async_set_unique_id(serial)` + `_abort_if_unique_id_configured()` per device serial
 
@@ -30,7 +30,7 @@
 
 - [x] `action-exceptions` — No service actions; N/A
 - [x] `config-entry-unloading` — `async_unload_entry` unloads the platforms; the listener stops through its `entry.async_on_unload` callback
-- [x] `docs-configuration-parameters` — `docs/user/CONFIGURATION.md` documents options (phase voltage) and multicast requirements
+- [x] `docs-configuration-parameters` — `docs/user/CONFIGURATION.md` documents options (phase voltage), the relay address, and multicast requirements
 - [x] `docs-installation-parameters` — Prerequisites (HA version, network requirements) documented in `docs/user/GETTING_STARTED.md`
 - [x] `entity-unavailable` — `CoordinatorEntity` marks entities unavailable when `UpdateFailed` is raised (no data within 15 s)
 - [x] `integration-owner` — `"codeowners": ["@janmilinds"]` in `manifest.json`
@@ -42,7 +42,7 @@
 ## Gold
 
 - [x] `devices` — `DeviceInfo` with manufacturer, model, serial, firmware version
-- [x] `diagnostics` — `async_get_config_entry_diagnostics` with `async_redact_data` for serial redaction
+- [x] `diagnostics` — `async_get_config_entry_diagnostics` with `async_redact_data` for serial and relay address redaction
 - [ ] `discovery-update-info` — N/A: device uses fixed multicast address; no network info to update
 - [ ] `discovery` — Scanning-based (not standard HA discovery methods like DHCP/SSDP/Zeroconf); device doesn't support standard discovery protocols
 - [x] `docs-data-update` — `docs/user/CONFIGURATION.md` describes push architecture, buffer, unavailability detection, and power calculation
@@ -59,7 +59,7 @@
 - [x] `entity-translations` — All entities have translation keys in `translations/en.json`
 - [x] `exception-translations` — `ConfigEntryNotReady(translation_key="device_unreachable")` uses translated exception
 - [x] `icon-translations` — `icons.json` maps translation keys to MDI icons for all entities
-- [ ] `reconfiguration-flow` — `async_step_reconfigure` - integration does not have settings in configuration flow
+- [x] `reconfiguration-flow` — `async_step_reconfigure` moves a device between the local network and a relay, and checks that the same device answers
 - [x] `repair-issues` — Persistent repair issue created when device is unreachable for >60 s; cleared on recovery
 - [ ] `stale-devices` — N/A: single device per config entry; removing config entry removes the device
 
