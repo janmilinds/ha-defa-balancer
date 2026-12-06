@@ -309,11 +309,12 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return None
 
     async def _start_scan(self) -> asyncio.Task[list[str]] | None:
-        """Open a listener (multicast, or relay mode if a relay is set) and start the scan.
+        """Subscribe a listener (multicast, or relay mode if a relay is set) and start the scan.
 
         Returns the scan task, or None when the listener could not be opened.
         """
         self._listener = UDPBalancerListener(
+            self.hass,
             DEFAULT_MULTICAST_GROUP,
             DEFAULT_MULTICAST_PORT,
             serial=None,

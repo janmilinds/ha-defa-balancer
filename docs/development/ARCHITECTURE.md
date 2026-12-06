@@ -19,7 +19,8 @@ custom_components/defa_balancer/
 ├── coordinator/             # Data update coordinator
 │   ├── __init__.py          # Exports coordinator class
 │   ├── base.py              # Main coordinator class
-│   └── listeners.py         # UDP listener implementations
+│   ├── listeners.py         # Listener interface, UDP subscription, mock
+│   └── shared_listener.py   # Shared UDP sockets and packet routing
 ├── entity/                  # Base entity class
 │   ├── __init__.py
 │   └── base.py              # DEFABalancerEntity
@@ -53,7 +54,8 @@ updates to all entities:
 **Package structure:**
 
 - `base.py` - Main coordinator class (`DEFABalancerDataUpdateCoordinator`)
-- `listeners.py` - UDP listener implementations (`UDPBalancerListener`, `MockBalancerListener`, `_DatagramProtocol`)
+- `listeners.py` - The `BalancerListener` interface, `UDPBalancerListener` (one subscription with its own ring buffer) and `MockBalancerListener`
+- `shared_listener.py` - `SharedBalancerListener`: the UDP sockets, shared by every subscription, and the routing of each packet to them
 
 **Core functionality:**
 
@@ -67,7 +69,8 @@ updates to all entities:
 **Key classes:**
 
 - `DEFABalancerDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
-- `UDPBalancerListener` (real UDP multicast implementation)
+- `UDPBalancerListener` (a subscription to the shared socket: one entry, or one config flow scan)
+- `SharedBalancerListener` (one per Home Assistant instance, in `hass.data`)
 - `MockBalancerListener` (for testing)
 
 **Design rationale:**
@@ -78,6 +81,7 @@ The coordinator aggregates packet data to smooth out individual transmission noi
 - **Power calculation**: Current × configured phase voltage — apparent power, kept in W on purpose ([decision](decisions/20261126-power-sensors-stay-estimates.md))
 - **Stale timeout**: Marks unavailable after 15 seconds without data
 - **Packet buffering**: Maintains ring buffer of 25 latest packets
+- **Shared sockets**: One socket per listening address — the multicast group, or the local address towards a relay — opened with its first subscription and closed with its last. The kernel delivers a unicast datagram to only one of several sockets bound to the same address and port, so per-entry sockets let a second relay entry, or a setup scan, take the first entry's packets. Each datagram goes to every subscription whose relay source and serial match
 
 ### API Client (Packet Parser)
 
@@ -156,7 +160,7 @@ Platform entities inherit from both:
          │
          ▼
 ┌─────────────────┐
-│ UDP Listener    │ ← Receives multicast packets from DEFA Balancer
+│ UDP Listener    │ ← Shared socket; routes packets by relay source and serial
 └────────┬────────┘
          │
          ▼

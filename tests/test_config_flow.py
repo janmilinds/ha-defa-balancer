@@ -1,6 +1,7 @@
 """Tests for DEFA Balancer config flow."""
 
 import asyncio
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -8,12 +9,19 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.defa_balancer.api import BalancerPacket
 from custom_components.defa_balancer.config_flow_handler.config_flow import DEFABalancerConfigFlowHandler
-from custom_components.defa_balancer.const import CONF_RELAY_SOURCE, CONF_SERIAL, DOMAIN
-from custom_components.defa_balancer.coordinator import MockBalancerListener
+from custom_components.defa_balancer.const import (
+    CONF_RELAY_SOURCE,
+    CONF_SERIAL,
+    DEFAULT_MULTICAST_GROUP,
+    DEFAULT_MULTICAST_PORT,
+    DOMAIN,
+)
+from custom_components.defa_balancer.coordinator import MockBalancerListener, UDPBalancerListener
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
+from tests.test_shared_listener import build_packet_bytes
 
 
 class _FakeScanListener:
@@ -69,6 +77,7 @@ async def _poll_until_done(hass: HomeAssistant, result: dict, max_steps: int = 5
 
 
 _FLOW = "custom_components.defa_balancer.config_flow_handler.config_flow"
+_SHARED = "custom_components.defa_balancer.coordinator.shared_listener"
 
 
 def _scan_results(*results: list[str]):
@@ -791,3 +800,61 @@ async def test_config_flow_relay_retry_after_listener_error_stays_on_relay(
 
     assert result["step_id"] == "select"
     assert listener_cls.call_args.kwargs["relay_source"] == FAKE_RELAY_IP
+
+
+@pytest.mark.unit
+async def test_relay_scan_shares_the_socket_of_a_loaded_relay_entry(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """A relay scan beside a loaded relay entry on the same address takes none of its packets and keeps its socket."""
+    del enable_custom_integrations
+    protocols: dict[str, Any] = {}
+    transports: dict[str, MagicMock] = {}
+
+    async def _endpoint(factory: Any, sock: MagicMock) -> tuple[MagicMock, Any]:
+        address = sock.bind.call_args.args[0][0]
+        protocols[address] = factory()
+        transports[address] = MagicMock()
+        return transports[address], protocols[address]
+
+    loop = asyncio.get_running_loop()
+    with (
+        patch(f"{_SHARED}.socket.socket", side_effect=lambda *_args: MagicMock()),
+        patch(f"{_SHARED}._local_address_towards", return_value=FAKE_LISTEN_IP),
+        patch.object(loop, "create_datagram_endpoint", side_effect=_endpoint),
+        patch(f"{_FLOW}.SCAN_TIMEOUT_INITIAL", 0.01),
+        patch(f"{_FLOW}.SCAN_TIMEOUT_RETRY", 0.01),
+    ):
+        entry_listener = UDPBalancerListener(
+            hass, DEFAULT_MULTICAST_GROUP, DEFAULT_MULTICAST_PORT, serial=FAKE_SERIAL, relay_source=FAKE_RELAY_IP
+        )
+        await entry_listener.start()
+
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        await hass.async_block_till_done()
+        result = await _poll_until_done(hass, await hass.config_entries.flow.async_configure(result["flow_id"]))
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "relay"})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RELAY_SOURCE: FAKE_RELAY_IP})
+        assert result["step_id"] == "relay_scanning"
+
+        relay_socket = protocols[FAKE_LISTEN_IP]
+        relay_socket.datagram_received(build_packet_bytes(serial=FAKE_SERIAL), (FAKE_RELAY_IP, DEFAULT_MULTICAST_PORT))
+        relay_socket.datagram_received(
+            build_packet_bytes(serial=FAKE_DUPLICATE_SERIAL), (FAKE_RELAY_IP, DEFAULT_MULTICAST_PORT)
+        )
+        await hass.async_block_till_done()
+        result = await _poll_until_done(hass, await hass.config_entries.flow.async_configure(result["flow_id"]))
+
+        assert result["step_id"] == "select"
+        assert result["description_placeholders"]["count"] == "2"
+        assert [packet.serial for packet in entry_listener.get_latest()] == [FAKE_SERIAL]
+
+        hass.config_entries.flow.async_abort(result["flow_id"])
+        await hass.async_block_till_done()
+        transports[FAKE_LISTEN_IP].close.assert_not_called()
+        transports[DEFAULT_MULTICAST_GROUP].close.assert_called_once()
+
+        relay_socket.datagram_received(build_packet_bytes(serial=FAKE_SERIAL), (FAKE_RELAY_IP, DEFAULT_MULTICAST_PORT))
+        assert len(entry_listener.get_latest()) == 2
+
+        await entry_listener.stop()

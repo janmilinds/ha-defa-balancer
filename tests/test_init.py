@@ -1,6 +1,9 @@
 """Tests for DEFA Balancer integration setup lifecycle."""
 
+import asyncio
+import contextlib
 from datetime import timedelta
+import socket
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -27,7 +30,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util.dt import utcnow
-from tests.test_constants import FAKE_RELAY_IP, FAKE_SERIAL
+from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_RELAY_IP, FAKE_SERIAL
+from tests.test_shared_listener import build_packet_bytes
 
 
 def _mock_entry() -> MockConfigEntry:
@@ -600,3 +604,61 @@ async def test_e2e_setup_retry_recovery(
 
         recovery_listener.start.assert_awaited_once()
         assert entry.runtime_data.listener is recovery_listener
+
+
+@pytest.mark.integration
+@pytest.mark.enable_socket
+async def test_two_balancers_behind_one_relay_both_report(hass: HomeAssistant, socket_enabled: None) -> None:
+    """E2E over real sockets: two entries behind the same relay both load and each shows its own Balancer."""
+    del socket_enabled
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as temp_sock:
+        temp_sock.bind(("127.0.0.1", 0))
+        port = temp_sock.getsockname()[1]
+    currents_ma = {FAKE_SERIAL: 8500, FAKE_DUPLICATE_SERIAL: 3000}
+    entries = [
+        MockConfigEntry(
+            domain=DOMAIN,
+            unique_id=serial,
+            data={
+                CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
+                CONF_MULTICAST_PORT: port,
+                CONF_SERIAL: serial,
+                CONF_RELAY_SOURCE: "127.0.0.1",
+            },
+        )
+        for serial in currents_ma
+    ]
+
+    async def _relay(sender: socket.socket) -> None:
+        while True:
+            for serial, l1_ma in currents_ma.items():
+                sender.sendto(build_packet_bytes(serial=serial, l1_ma=l1_ma), ("127.0.0.1", port))
+            await asyncio.sleep(0.05)
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as sender:
+        sender.bind(("127.0.0.1", 0))
+        relay = asyncio.create_task(_relay(sender))
+        try:
+            for entry in entries:
+                entry.add_to_hass(hass)
+                assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+        finally:
+            relay.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await relay
+
+    registry = er.async_get(hass)
+    for entry in entries:
+        assert entry.state is ConfigEntryState.LOADED
+        l1_entity = next(
+            item
+            for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+            if item.unique_id.endswith("_l1")
+        )
+        state = hass.states.get(l1_entity.entity_id)
+        assert state is not None
+        assert float(state.state) == pytest.approx(currents_ma[entry.data[CONF_SERIAL]] / 1000, abs=0.001)
+
+    for entry in entries:
+        assert await hass.config_entries.async_unload(entry.entry_id)

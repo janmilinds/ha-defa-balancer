@@ -58,6 +58,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up DEFA Balancer from a config entry."""
     listener = UDPBalancerListener(
+        hass,
         multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
         multicast_port=entry.data.get(CONF_MULTICAST_PORT, DEFAULT_MULTICAST_PORT),
         serial=entry.data.get(CONF_SERIAL),
