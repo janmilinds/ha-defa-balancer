@@ -1,7 +1,8 @@
 {
   "config": {
     "progress": {
-      "scanning": "Suche nach Geräten im Netzwerk. Das kann 2–10 Sekunden dauern."
+      "scanning": "Suche nach Geräten im Netzwerk. Das kann 2–10 Sekunden dauern.",
+      "relay_scanning": "Die Daten des Balancers werden über das Relay {relay} abgerufen. Das kann 2–10 Sekunden dauern."
     },
     "step": {
       "user": {
@@ -10,18 +11,48 @@
       "scanning": {
         "title": "DEFA Balancer konfigurieren"
       },
+      "relay_scanning": {
+        "title": "DEFA Balancer konfigurieren"
+      },
       "retry": {
         "title": "Kein DEFA Balancer gefunden",
-        "description": "Im Netzwerk wurde kein DEFA Balancer gefunden.\n\nPrüfe:\n- Das Gerät ist eingeschaltet\n- Das Gerät ist mit dem Netzwerk verbunden\n- Das Gerät ist im selben Subnetz/VLAN wie Home Assistant\n- Multicast-UDP-Datenverkehr wird nicht blockiert (prüfe die Router-Konfiguration)\n- Starte das Gerät neu, indem du die Stromversorgung aus- und wieder einschaltest",
+        "description": "Im Netzwerk wurde kein DEFA Balancer gefunden.\n\nPrüfe:\n- Das Gerät ist eingeschaltet\n- Das Gerät ist mit dem Netzwerk verbunden\n- Das Gerät ist im selben Subnetz/VLAN wie Home Assistant\n- Multicast-UDP-Datenverkehr wird nicht blockiert (prüfe die Router-Konfiguration)\n- Starte das Gerät neu, indem du die Stromversorgung aus- und wieder einschaltest\n\nIst der Balancer in einem anderen Netzwerk oder VLAN? Richte ihn über ein Relay ein.",
         "menu_options": {
-          "user": "Erneut nach Geräten suchen"
+          "user": "Erneut nach Geräten suchen",
+          "relay": "Balancer in einem anderen Netzwerk"
+        },
+        "menu_option_descriptions": {
+          "relay": "Erfordert ein Relay, das die Daten des Balancers an Home Assistant weiterleitet."
         }
       },
       "already_configured": {
         "title": "Kein neuer DEFA Balancer gefunden",
-        "description": "Die gefundenen DEFA-Balancer-Geräte sind in Home Assistant bereits eingerichtet.",
+        "description": "Die gefundenen DEFA-Balancer-Geräte sind in Home Assistant bereits eingerichtet.\n\nFügst du einen Balancer aus einem anderen Netzwerk oder VLAN hinzu? Richte ihn über ein Relay ein.",
         "menu_options": {
-          "user": "Erneut nach Geräten suchen"
+          "user": "Erneut nach Geräten suchen",
+          "relay": "Balancer in einem anderen Netzwerk"
+        },
+        "menu_option_descriptions": {
+          "relay": "Erfordert ein Relay, das die Daten des Balancers an Home Assistant weiterleitet."
+        }
+      },
+      "relay": {
+        "title": "Balancer in einem anderen Netzwerk",
+        "description": "Der Balancer sendet seine Daten nur innerhalb seines eigenen Netzwerks. Aus einem anderen Netzwerk braucht er deshalb ein Relay: einen kleinen Dienst im Netzwerk des Balancers, der die Daten an Home Assistant weiterleitet.\n\nKonfiguriere das Relay so, dass es an die Adresse von Home Assistant auf UDP-Port **57082** sendet, und erlaube diesen Datenverkehr in deiner Firewall.",
+        "data": {
+          "relay_source": "IP-Adresse des Relays"
+        },
+        "data_description": {
+          "relay_source": "Die Adresse des Relays, nicht die des Balancers. Home Assistant nimmt nur Daten von dieser Adresse an."
+        }
+      },
+      "relay_failed": {
+        "title": "Keine Daten vom Relay",
+        "description": "Home Assistant hat über das Relay **{relay}** keine Daten vom DEFA Balancer empfangen.\n\nPrüfe:\n- Das Relay läuft und ist im selben Netzwerk wie der Balancer\n- Das Relay sendet an die Adresse von Home Assistant **{listen_address}**, UDP-Port **{port}**\n- Deine Firewall erlaubt UDP-Port {port} vom Relay zu Home Assistant\n- Die Relay-Adresse oben ist korrekt",
+        "menu_options": {
+          "relay_scanning": "Erneut versuchen",
+          "relay": "Relay-Adresse ändern",
+          "user": "Stattdessen dieses Netzwerk durchsuchen"
         }
       },
       "select": {
@@ -33,15 +64,41 @@
       },
       "connection_error": {
         "title": "Verbindungsfehler",
-        "description": "Home Assistant konnte das Multicast-Listening nicht starten.\n\nPrüfe die Netzwerk- und Host-Einstellungen und versuche es erneut."
+        "description": "Home Assistant konnte nicht beginnen, die Daten des Balancers zu empfangen.\n\nPrüfe die Netzwerkeinstellungen des Geräts, auf dem Home Assistant läuft, und versuche es erneut."
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Wo ist der DEFA Balancer **{serial}** jetzt?",
+        "menu_options": {
+          "reconfigure_local": "In diesem Netzwerk",
+          "reconfigure_relay": "Balancer in einem anderen Netzwerk"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_local": "Home Assistant empfängt die Daten des Balancers direkt.",
+          "reconfigure_relay": "Erfordert ein Relay, das die Daten des Balancers an Home Assistant weiterleitet."
+        }
+      },
+      "reconfigure_relay": {
+        "title": "Balancer in einem anderen Netzwerk",
+        "description": "DEFA Balancer **{serial}**\n\nGib die Adresse des Relays ein, das die Daten des Balancers weiterleitet. Vor dem Speichern prüft Home Assistant, dass die Daten vom selben Balancer kommen.",
+        "data": {
+          "relay_source": "IP-Adresse des Relays"
+        },
+        "data_description": {
+          "relay_source": "Die Adresse des Relays, nicht die des Balancers. Home Assistant nimmt nur Daten von dieser Adresse an."
+        }
       }
     },
     "error": {
-      "cannot_connect": "Der Multicast-Socket konnte nicht geöffnet werden. Prüfe, dass Multicast-UDP-Datenverkehr im Netzwerk erlaubt ist.",
-      "no_device_found": "Kein DEFA Balancer gefunden."
+      "cannot_connect": "Der Empfang der Balancer-Daten konnte nicht gestartet werden. Prüfe die Netzwerkeinstellungen des Geräts, auf dem Home Assistant läuft, und versuche es erneut.",
+      "no_device_found": "Kein DEFA Balancer gefunden.",
+      "invalid_relay_source": "Gib die IPv4-Adresse des Relays ein, zum Beispiel 192.168.40.20.",
+      "no_packets": "Von diesem Relay kamen keine Daten. Prüfe das Relay und die Firewall und versuche es erneut."
     },
     "abort": {
-      "already_configured": "DEFA Balancer ({serial}) ist bereits eingerichtet."
+      "already_configured": "DEFA Balancer ({serial}) ist bereits eingerichtet.",
+      "no_device_found": "In diesem Netzwerk wurde kein DEFA Balancer gefunden. Es wurde nichts geändert.",
+      "wrong_device": "Die Daten kamen vom DEFA Balancer **{found}**, nicht von **{expected}**. Es wurde nichts geändert. Um diesen Balancer hinzuzufügen, richte ihn als neues Gerät ein."
     }
   },
   "options": {
@@ -59,7 +116,7 @@
   },
   "exceptions": {
     "cannot_listen": {
-      "message": "Der Multicast-Socket konnte nicht geöffnet werden: {error}"
+      "message": "Der Empfang der Balancer-Daten konnte nicht gestartet werden: {error}"
     },
     "device_unreachable": {
       "message": "Keine Daten vom DEFA Balancer empfangen – überprüfe, ob das Gerät eingeschaltet und mit dem Netzwerk verbunden ist."
@@ -75,6 +132,10 @@
     "device_unreachable": {
       "title": "Gerät nicht erreichbar",
       "description": "Der DEFA Balancer sendet keine Daten mehr an Home Assistant. Prüfe Folgendes:\n- Das Gerät ist eingeschaltet\n- Das Gerät ist mit dem Netzwerk verbunden\n- Das Gerät befindet sich im selben Subnetz/VLAN wie Home Assistant\n- Multicast-UDP-Datenverkehr wird nicht blockiert\n- Starte das Gerät neu, indem du die Stromversorgung aus- und wieder einschaltest\n\nDas Problem wird automatisch entfernt, sobald wieder Daten eintreffen."
+    },
+    "device_unreachable_relay": {
+      "title": "Gerät nicht erreichbar",
+      "description": "Der DEFA Balancer sendet über das Relay **{relay}** keine Daten mehr an Home Assistant. Prüfe Folgendes:\n- Das Gerät ist eingeschaltet\n- Das Gerät ist mit dem Netzwerk verbunden\n- Das Relay läuft und ist im selben Netzwerk wie der Balancer\n- Das Relay sendet an Home Assistant auf UDP-Port 57082\n- Deine Firewall erlaubt UDP-Port 57082 vom Relay zu Home Assistant\n- Starte das Gerät neu, indem du die Stromversorgung aus- und wieder einschaltest\n\nWenn der Balancer in ein anderes Netzwerk umgezogen ist, ändere seine Verbindung über **Neu konfigurieren** auf der Integrationsseite von DEFA Balancer.\n\nDas Problem wird automatisch entfernt, sobald wieder Daten eintreffen."
     }
   },
   "entity": {
