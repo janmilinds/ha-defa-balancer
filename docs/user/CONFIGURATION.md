@@ -12,6 +12,8 @@ The DEFA Balancer uses automatic network discovery. When you add the integration
 
 **No manual IP or authentication configuration is needed.**
 
+If the Balancer is on a different network than Home Assistant and its packets reach Home Assistant through a relay, choose **Balancer on another network** when the scan finds nothing. See [Balancer behind a relay](#balancer-behind-a-relay).
+
 ## Supported Devices
 
 All DEFA Balancer devices that broadcast via multicast UDP should be compatible. The integration communicates using the standard Balancer multicast protocol.
@@ -35,10 +37,11 @@ For discovery and operation:
 
 The Balancer has no cloud service and no API that Home Assistant connects to. It sends its measurements as UDP multicast on its own network, and the integration only listens. There is no IP address to enter, and the integration cannot reach across a VLAN boundary by itself.
 
-Routers do not forward multicast between VLANs by default, so the network has to do it. You have two options:
+Routers do not forward multicast between VLANs by default, so the network has to do it. You have three options:
 
 1. **Move the Balancer to the same VLAN as Home Assistant.** This needs no further configuration.
 2. **Forward the Balancer's multicast traffic to the Home Assistant VLAN.** This needs a multicast relay or multicast routing on your router, configured for group `234.222.250.1` and UDP port `57082`, and a firewall rule that allows that traffic from the Balancer's VLAN to Home Assistant. Forwarding in one direction, from the Balancer's VLAN to Home Assistant's, is enough.
+3. **Run a relay that sends the packets to Home Assistant's own address.** See [Balancer behind a relay](#balancer-behind-a-relay).
 
 mDNS reflectors, such as Avahi or a router's "Multicast DNS" setting, do not help here. They forward only mDNS traffic on port `5353`.
 
@@ -47,6 +50,34 @@ UniFi gateways have no setting that forwards this traffic between networks: IGMP
 Multicast routing forwards only packets whose time to live (TTL) is greater than 1. If routing is set up but no packets arrive, use a relay instead, because a relay sends the packets again.
 
 To confirm that the traffic arrives, run `tcpdump -v -i <interface> udp port 57082` on the Home Assistant host while the setup scan is running. With IGMP snooping on, the switch forwards multicast only to hosts that have joined the group. Home Assistant joins it during the scan and once the integration is set up.
+
+### Balancer behind a relay
+
+A relay is a small program on a host that can see the Balancer's network. It receives the Balancer's multicast packets and sends each one on, unchanged, to Home Assistant's IP address on UDP port `57082`. Home Assistant then needs no multicast at all.
+
+The relay must:
+
+- send to the address Home Assistant uses on the network the relay is on, on UDP port `57082`
+- send from one fixed IPv4 address. Home Assistant accepts packets only from the relay address you enter and ignores the rest.
+- be allowed through the firewall from the relay to Home Assistant, on UDP port `57082`
+
+Give Home Assistant a fixed IP address. The relay sends to that address, and Home Assistant keeps listening on the address it had when the integration was loaded.
+
+To set it up:
+
+1. Add the integration. When the scan finds nothing, choose **Balancer on another network**.
+2. Enter the relay's IPv4 address, for example `192.168.40.20`.
+3. Home Assistant listens for packets from the relay for up to 10 seconds and lists the Balancer it hears. Select it.
+
+If nothing arrives, the next screen shows the address and port Home Assistant listened on. Check that the relay sends to exactly that address and port, then listen again.
+
+The relay's address is part of the device's setup, not an option. To change it, or to move a Balancer between a relay and the local network, use **Reconfigure**:
+
+1. Go to **Settings** → **Devices & Services** → **DEFA Balancer**.
+2. Click the three dots next to the entry and select **Reconfigure**.
+3. Choose **On this network** or **Balancer on another network**, and enter the new relay address if asked.
+
+Home Assistant listens again and saves the change only if it hears the same Balancer. If it hears a different one, the reconfiguration stops and nothing is changed.
 
 ## How Data Is Updated
 
@@ -141,6 +172,15 @@ All values update every 10 seconds.
 4. Power-cycle the DEFA Balancer by turning it off and on again
 5. Try adding the integration again (scans for up to 10 seconds)
 
+### Nothing arrives through the relay
+
+1. Check that the relay is running and still receives the Balancer's multicast
+2. Run `tcpdump -v -i <interface> udp port 57082` on the Home Assistant host. Packets should arrive from the relay's address, addressed to the address shown in the setup screen
+3. If packets arrive from a different address than the one you entered, enter that address instead. Turn on debug logging to see which addresses were ignored
+4. Check that the firewall allows UDP port `57082` from the relay to Home Assistant
+
+If the Balancer was set up through a relay and becomes unreachable, the repair issue names the relay address. Check the relay first.
+
 ### Sensors show "unavailable"
 
 1. Check power to DEFA Balancer
@@ -169,6 +209,7 @@ If sensors show "unavailable" after 15 seconds without updates (or stay "unknown
 - **IPv4 only:** IPv6 multicast is not supported.
 - **No device control:** The integration is read-only — it monitors current and power but cannot control the Balancer or connected chargers.
 - **Single network interface:** The listener joins the multicast group on the interface the operating system picks by default (`0.0.0.0`). On hosts with several network interfaces, it may listen on a different interface than the one the device is on.
+- **One Balancer through a relay:** Home Assistant listens for relayed packets on one address and port, so only one Balancer can be set up through a relay. Balancers on the local network are not affected.
 - **No energy dashboard support:** Sensors report instantaneous power (W), not energy (kWh). A Riemann integration helper can be used to create energy sensors.
 - **Fixed multicast address:** The multicast group and port are determined by the device firmware and cannot be changed.
 - **No authentication:** The device's packets are neither signed nor encrypted. Anyone on the same local network can send packets that Home Assistant accepts as readings from your device. Keep the device and Home Assistant on a network you trust.
@@ -182,7 +223,7 @@ The integration provides diagnostic data for troubleshooting:
 3. Click on the device
 4. Click **Download Diagnostics**
 
-Diagnostic data includes current sensor states and connection information. Review before sharing publicly.
+Diagnostic data includes current sensor states and connection information. The serial number and the relay address are redacted. Review before sharing publicly.
 
 ## Removing the Integration
 

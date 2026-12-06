@@ -12,6 +12,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
+    CONF_RELAY_SOURCE,
     CONF_SERIAL,
     CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
@@ -60,6 +61,7 @@ async def async_setup_entry(
         multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
         multicast_port=entry.data.get(CONF_MULTICAST_PORT, DEFAULT_MULTICAST_PORT),
         serial=entry.data.get(CONF_SERIAL),
+        relay_source=entry.data.get(CONF_RELAY_SOURCE),
     )
     try:
         await listener.start()

@@ -8,12 +8,12 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.defa_balancer.api import BalancerPacket
 from custom_components.defa_balancer.config_flow_handler.config_flow import DEFABalancerConfigFlowHandler
-from custom_components.defa_balancer.const import CONF_SERIAL, DOMAIN
+from custom_components.defa_balancer.const import CONF_RELAY_SOURCE, CONF_SERIAL, DOMAIN
 from custom_components.defa_balancer.coordinator import MockBalancerListener
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_SERIAL
+from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
 
 
 class _FakeScanListener:
@@ -22,6 +22,7 @@ class _FakeScanListener:
     def __init__(self) -> None:
         self.start = AsyncMock()
         self.stop = AsyncMock()
+        self.bind_address: str | None = None
 
     def get_all_serials(self) -> list[str]:
         """Return a single discovered serial."""
@@ -52,6 +53,7 @@ def _mock_listener() -> MagicMock:
     listener.stop = AsyncMock()
     listener.get_all_serials.return_value = []
     listener.get_latest.return_value = []
+    listener.bind_address = FAKE_LISTEN_IP
     return listener
 
 
@@ -63,6 +65,45 @@ async def _poll_until_done(hass: HomeAssistant, result: dict, max_steps: int = 5
         # Yield to the event loop so background scan tasks have a chance to run
         await asyncio.sleep(0)
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    return result
+
+
+_FLOW = "custom_components.defa_balancer.config_flow_handler.config_flow"
+
+
+def _scan_results(*results: list[str]):
+    """Return a _do_scan replacement that returns one result per call."""
+    queue = list(results)
+
+    async def _scan(self) -> list[str]:
+        await asyncio.sleep(0)
+        return queue.pop(0)
+
+    return _scan
+
+
+def _entry(relay: str | None) -> MockConfigEntry:
+    """Return an entry for FAKE_SERIAL, behind a relay or on this network."""
+    data = {CONF_SERIAL: FAKE_SERIAL}
+    if relay:
+        data[CONF_RELAY_SOURCE] = relay
+    return MockConfigEntry(domain=DOMAIN, data=data, unique_id=FAKE_SERIAL)
+
+
+async def _submit_relay(hass: HomeAssistant, relay: str = FAKE_RELAY_IP) -> dict:
+    """Start setup, find nothing on this network, and submit a relay address."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await _poll_until_done(hass, result)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "relay"})
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RELAY_SOURCE: relay})
+
+
+async def _reconfigure(hass: HomeAssistant, entry: MockConfigEntry, menu_choice: str) -> dict:
+    """Start reconfigure, choose a menu option, and submit the relay address when asked for one."""
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": menu_choice})
+    if menu_choice == "reconfigure_relay":
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RELAY_SOURCE: FAKE_RELAY_IP})
     return result
 
 
@@ -218,11 +259,31 @@ async def test_config_flow_listener_start_failure_shows_connection_error(
         return_value=listener,
     ):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        assert result["type"] == FlowResultType.SHOW_PROGRESS_DONE
 
-        result = await hass.config_entries.flow.async_configure(result["flow_id"])
-        assert result["type"] == FlowResultType.FORM
-        assert result["step_id"] == "connection_error"
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "connection_error"
+
+
+@pytest.mark.unit
+async def test_config_flow_scan_again_after_listener_error_shows_error_form(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """A listener failure after a menu choice stops at the error form instead of retrying with the menu input."""
+    listener = _mock_listener()
+    listener.start = AsyncMock(side_effect=[None, OSError, OSError])
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=listener),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([])),
+    ):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        result = await _poll_until_done(hass, result)
+        assert result["step_id"] == "retry"
+
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "user"})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "connection_error"
+    assert listener.start.await_count == 2
 
 
 @pytest.mark.unit
@@ -461,15 +522,13 @@ async def test_async_step_user_cancels_scan_task(hass: HomeAssistant) -> None:
 
 @pytest.mark.unit
 async def test_connection_error_submit_restarts_scanning(hass: HomeAssistant) -> None:
-    """Submitting the connection_error form should clear error and restart scanning."""
+    """Submitting the connection_error form restarts scanning."""
     flow = DEFABalancerConfigFlowHandler()
     flow.hass = hass
-    flow._scan_error = "cannot_connect"
 
     with patch.object(DEFABalancerConfigFlowHandler, "async_step_user", AsyncMock(return_value={"type": "restarted"})):
         result = await flow.async_step_connection_error(user_input={})
 
-    assert flow._scan_error is None
     assert result["type"] == "restarted"
 
 
@@ -516,3 +575,219 @@ async def test_do_scan_returns_immediately_if_serials_present(hass: HomeAssistan
         res = await flow._do_scan()
 
     assert res == [FAKE_SERIAL]
+
+
+@pytest.mark.unit
+async def test_config_flow_relay_creates_entry_with_relay_ip(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """Nothing found locally; the relay path finds the Balancer and stores the relay IP."""
+    listener_cls = MagicMock(return_value=_mock_listener())
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", listener_cls),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([], [FAKE_SERIAL])),
+    ):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        result = await _poll_until_done(hass, result)
+        assert result["step_id"] == "retry"
+        assert "relay" in result["menu_options"]
+
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "relay"})
+        assert result["type"] == FlowResultType.FORM
+        assert result["step_id"] == "relay"
+
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RELAY_SOURCE: FAKE_RELAY_IP})
+        result = await _poll_until_done(hass, result)
+        assert result["step_id"] == "select"
+
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SERIAL: FAKE_SERIAL})
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_RELAY_SOURCE] == FAKE_RELAY_IP
+    assert result["result"].unique_id == FAKE_SERIAL
+    assert listener_cls.call_args.kwargs["relay_source"] == FAKE_RELAY_IP
+
+
+@pytest.mark.unit
+async def test_config_flow_relay_no_packets_shows_listen_address(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """No packets from the relay shows the address Home Assistant listens on."""
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=_mock_listener()),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([], [])),
+    ):
+        result = await _poll_until_done(hass, await _submit_relay(hass))
+
+    assert result["type"] == FlowResultType.MENU
+    assert result["step_id"] == "relay_failed"
+    assert result["description_placeholders"]["relay"] == FAKE_RELAY_IP
+    assert result["description_placeholders"]["listen_address"] == FAKE_LISTEN_IP
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "value",
+    ["234.222.250.1", "127.0.0.1", "0.0.0.0", "255.255.255.255", "240.0.0.1", "169.254.10.1", "not-an-ip"],
+)
+async def test_config_flow_relay_rejects_invalid_address(
+    hass: HomeAssistant, enable_custom_integrations: None, value: str
+) -> None:
+    """The relay form only accepts a single IPv4 unicast address."""
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=_mock_listener()),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([])),
+    ):
+        result = await _submit_relay(hass, value)
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "relay"
+    assert result["errors"] == {CONF_RELAY_SOURCE: "invalid_relay_source"}
+    (marker,) = result["data_schema"].schema
+    assert marker.description == {"suggested_value": value}
+
+
+@pytest.mark.unit
+async def test_reconfigure_relay_rejects_invalid_address(hass: HomeAssistant, enable_custom_integrations: None) -> None:
+    """The reconfigure relay form rejects an invalid address and keeps what the user typed."""
+    entry = _entry(relay=FAKE_RELAY_IP)
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "reconfigure_relay"})
+    (marker,) = result["data_schema"].schema
+    assert marker.description == {"suggested_value": FAKE_RELAY_IP}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RELAY_SOURCE: "192.168.40.2O"})
+
+    assert result["step_id"] == "reconfigure_relay"
+    assert result["errors"] == {CONF_RELAY_SOURCE: "invalid_relay_source"}
+    (marker,) = result["data_schema"].schema
+    assert marker.description == {"suggested_value": "192.168.40.2O"}
+
+
+@pytest.mark.unit
+async def test_reconfigure_local_aborts_when_nothing_found(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """Reconfigure onto this network aborts without changes when no Balancer answers."""
+    entry = _entry(relay=FAKE_RELAY_IP)
+    entry.add_to_hass(hass)
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=_mock_listener()),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([])),
+    ):
+        result = await _poll_until_done(hass, await _reconfigure(hass, entry, "reconfigure_local"))
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "no_device_found"
+    assert entry.data[CONF_RELAY_SOURCE] == FAKE_RELAY_IP
+
+
+@pytest.mark.unit
+async def test_reconfigure_menu_names_the_balancer(hass: HomeAssistant, enable_custom_integrations: None) -> None:
+    """The reconfigure menu asks where this Balancer is now."""
+    entry = _entry(relay=None)
+    entry.add_to_hass(hass)
+
+    result = await entry.start_reconfigure_flow(hass)
+
+    assert result["type"] == FlowResultType.MENU
+    assert result["step_id"] == "reconfigure"
+    assert result["description_placeholders"] == {"serial": FAKE_SERIAL}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("menu_choice", "relay_before", "relay_after"),
+    [("reconfigure_relay", None, FAKE_RELAY_IP), ("reconfigure_local", FAKE_RELAY_IP, None)],
+    ids=["onto_relay", "back_to_this_network"],
+)
+@pytest.mark.parametrize("listener_fails_first", [False, True], ids=["", "after_listener_error"])
+async def test_reconfigure_moves_the_connection(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    menu_choice: str,
+    relay_before: str | None,
+    relay_after: str | None,
+    listener_fails_first: bool,
+) -> None:
+    """Reconfigure saves the chosen connection when the same serial answers, also after retrying the error form."""
+    entry = _entry(relay=relay_before)
+    entry.add_to_hass(hass)
+    listener = _mock_listener()
+    if listener_fails_first:
+        listener.start = AsyncMock(side_effect=[OSError, None])
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=listener),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([FAKE_DUPLICATE_SERIAL, FAKE_SERIAL])),
+        patch.object(hass.config_entries, "async_schedule_reload"),
+    ):
+        result = await _reconfigure(hass, entry, menu_choice)
+        if listener_fails_first:
+            assert result["step_id"] == "connection_error"
+            result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        result = await _poll_until_done(hass, result)
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data.get(CONF_RELAY_SOURCE) == relay_after
+    assert (CONF_RELAY_SOURCE in entry.data) == bool(relay_after)
+
+
+@pytest.mark.unit
+async def test_reconfigure_aborts_on_different_serial(hass: HomeAssistant, enable_custom_integrations: None) -> None:
+    """A different Balancer answering aborts without changing the entry."""
+    entry = _entry(relay=None)
+    entry.add_to_hass(hass)
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=_mock_listener()),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([FAKE_DUPLICATE_SERIAL])),
+        patch.object(hass.config_entries, "async_schedule_reload") as reload,
+    ):
+        result = await _poll_until_done(hass, await _reconfigure(hass, entry, "reconfigure_relay"))
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "wrong_device"
+    assert result["description_placeholders"] == {"found": FAKE_DUPLICATE_SERIAL, "expected": FAKE_SERIAL}
+    assert CONF_RELAY_SOURCE not in entry.data
+    reload.assert_not_called()
+
+
+@pytest.mark.unit
+async def test_reconfigure_relay_no_packets_shows_error(hass: HomeAssistant, enable_custom_integrations: None) -> None:
+    """No packets during reconfigure returns to the relay form with an error."""
+    entry = _entry(relay=None)
+    entry.add_to_hass(hass)
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=_mock_listener()),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([])),
+    ):
+        result = await _poll_until_done(hass, await _reconfigure(hass, entry, "reconfigure_relay"))
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "reconfigure_relay"
+    assert result["errors"] == {"base": "no_packets"}
+    (marker,) = result["data_schema"].schema
+    assert marker.description == {"suggested_value": FAKE_RELAY_IP}
+
+
+@pytest.mark.unit
+async def test_config_flow_relay_retry_after_listener_error_stays_on_relay(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """Retrying from the error form listens through the relay again instead of scanning this network."""
+    listener = _mock_listener()
+    listener.start = AsyncMock(side_effect=[None, OSError, None])
+    listener_cls = MagicMock(return_value=listener)
+    with (
+        patch(f"{_FLOW}.UDPBalancerListener", listener_cls),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan_results([], [FAKE_SERIAL])),
+    ):
+        result = await _submit_relay(hass)
+        assert result["step_id"] == "connection_error"
+
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        result = await _poll_until_done(hass, result)
+
+    assert result["step_id"] == "select"
+    assert listener_cls.call_args.kwargs["relay_source"] == FAKE_RELAY_IP

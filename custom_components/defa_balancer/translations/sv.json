@@ -1,7 +1,8 @@
 {
   "config": {
     "progress": {
-      "scanning": "Söker efter enheter i nätverket, detta kan ta 2 till 10 sekunder"
+      "scanning": "Söker efter enheter i nätverket, detta kan ta 2 till 10 sekunder",
+      "relay_scanning": "Hämtar Balancerns data via reläet {relay}, detta kan ta 2 till 10 sekunder"
     },
     "step": {
       "user": {
@@ -10,18 +11,48 @@
       "scanning": {
         "title": "Konfigurera DEFA Balancer"
       },
+      "relay_scanning": {
+        "title": "Konfigurera DEFA Balancer"
+      },
       "retry": {
         "title": "Ingen DEFA Balancer hittades",
-        "description": "Ingen DEFA Balancer hittades i nätverket.\n\nKontrollera:\n- Att enheten är påslagen\n- Att enheten är ansluten till nätverket\n- Att enheten finns i samma subnät/VLAN som Home Assistant\n- Att multicast UDP-trafik inte blockeras (kontrollera routerns inställningar)\n- Starta om enheten genom att stänga av och slå på strömmen",
+        "description": "Ingen DEFA Balancer hittades i nätverket.\n\nKontrollera:\n- Att enheten är påslagen\n- Att enheten är ansluten till nätverket\n- Att enheten finns i samma subnät/VLAN som Home Assistant\n- Att multicast UDP-trafik inte blockeras (kontrollera routerns inställningar)\n- Starta om enheten genom att stänga av och slå på strömmen\n\nFinns Balancern i ett annat nätverk eller VLAN? Konfigurera den via ett relä.",
         "menu_options": {
-          "user": "Sök efter enheter igen"
+          "user": "Sök efter enheter igen",
+          "relay": "Balancer i ett annat nätverk"
+        },
+        "menu_option_descriptions": {
+          "relay": "Kräver ett relä som vidarebefordrar Balancerns data till Home Assistant."
         }
       },
       "already_configured": {
         "title": "Inga nya DEFA Balancer hittades",
-        "description": "DEFA Balancer-enheterna som hittades är redan konfigurerade i Home Assistant.",
+        "description": "DEFA Balancer-enheterna som hittades är redan konfigurerade i Home Assistant.\n\nLägger du till en Balancer från ett annat nätverk eller VLAN? Konfigurera den via ett relä.",
         "menu_options": {
-          "user": "Sök efter enheter igen"
+          "user": "Sök efter enheter igen",
+          "relay": "Balancer i ett annat nätverk"
+        },
+        "menu_option_descriptions": {
+          "relay": "Kräver ett relä som vidarebefordrar Balancerns data till Home Assistant."
+        }
+      },
+      "relay": {
+        "title": "Balancer i ett annat nätverk",
+        "description": "Balancern skickar sina data bara inom sitt eget nätverk, så från ett annat nätverk behövs ett relä: en liten tjänst i Balancerns nätverk som vidarebefordrar data till Home Assistant.\n\nKonfigurera reläet att skicka till Home Assistants adress på UDP-port **57082** och tillåt den trafiken i din brandvägg.",
+        "data": {
+          "relay_source": "Reläets IP-adress"
+        },
+        "data_description": {
+          "relay_source": "Reläets adress, inte Balancerns. Home Assistant tar bara emot data från den här adressen."
+        }
+      },
+      "relay_failed": {
+        "title": "Ingen data från reläet",
+        "description": "Home Assistant tog inte emot någon data från DEFA Balancer via reläet **{relay}**.\n\nKontrollera:\n- Reläet körs och finns i samma nätverk som Balancern\n- Reläet skickar till Home Assistants adress **{listen_address}**, UDP-port **{port}**\n- Din brandvägg tillåter UDP-port {port} från reläet till Home Assistant\n- Reläadressen ovan är korrekt",
+        "menu_options": {
+          "relay_scanning": "Försök igen",
+          "relay": "Ändra reläets adress",
+          "user": "Sök i det här nätverket i stället"
         }
       },
       "select": {
@@ -33,15 +64,41 @@
       },
       "connection_error": {
         "title": "Anslutningsfel",
-        "description": "Home Assistant kunde inte starta multicast-lyssning.\n\nKontrollera nätverks- och värdinställningarna och försök igen."
+        "description": "Home Assistant kunde inte börja ta emot Balancerns data.\n\nKontrollera nätverksinställningarna för enheten som kör Home Assistant och försök igen."
+      },
+      "reconfigure": {
+        "title": "Ändra anslutningen",
+        "description": "Var finns DEFA Balancer **{serial}** nu?",
+        "menu_options": {
+          "reconfigure_local": "I det här nätverket",
+          "reconfigure_relay": "Balancer i ett annat nätverk"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_local": "Home Assistant tar emot Balancerns data direkt.",
+          "reconfigure_relay": "Kräver ett relä som vidarebefordrar Balancerns data till Home Assistant."
+        }
+      },
+      "reconfigure_relay": {
+        "title": "Balancer i ett annat nätverk",
+        "description": "DEFA Balancer **{serial}**\n\nAnge adressen till reläet som vidarebefordrar Balancerns data. Innan ändringen sparas kontrollerar Home Assistant att data kommer från samma Balancer.",
+        "data": {
+          "relay_source": "Reläets IP-adress"
+        },
+        "data_description": {
+          "relay_source": "Reläets adress, inte Balancerns. Home Assistant tar bara emot data från den här adressen."
+        }
       }
     },
     "error": {
-      "cannot_connect": "Det gick inte att öppna multicast-socketen. Kontrollera att multicast UDP-trafik är tillåten i nätverket.",
-      "no_device_found": "Ingen DEFA Balancer hittades."
+      "cannot_connect": "Det gick inte att börja ta emot Balancerns data. Kontrollera nätverksinställningarna för enheten som kör Home Assistant och försök igen.",
+      "no_device_found": "Ingen DEFA Balancer hittades.",
+      "invalid_relay_source": "Ange reläets IPv4-adress, till exempel 192.168.40.20.",
+      "no_packets": "Ingen data kom från det här reläet. Kontrollera reläet och brandväggen och försök igen."
     },
     "abort": {
-      "already_configured": "DEFA Balancer ({serial}) är redan konfigurerad."
+      "already_configured": "DEFA Balancer ({serial}) är redan konfigurerad.",
+      "no_device_found": "Ingen DEFA Balancer hittades i det här nätverket. Inget ändrades.",
+      "wrong_device": "Data kom från DEFA Balancer **{found}**, inte från **{expected}**. Inget ändrades. Lägg till den Balancern som en ny enhet."
     }
   },
   "options": {
@@ -59,7 +116,7 @@
   },
   "exceptions": {
     "cannot_listen": {
-      "message": "Det gick inte att öppna multicast-socketen: {error}"
+      "message": "Det gick inte att börja ta emot Balancerns data: {error}"
     },
     "device_unreachable": {
       "message": "Ingen data mottagen från DEFA Balancer – kontrollera att enheten är påslagen och ansluten till nätverket."
@@ -75,6 +132,10 @@
     "device_unreachable": {
       "title": "Enheten kan inte nås",
       "description": "DEFA Balancer har slutat skicka data till Home Assistant. Kontrollera följande:\n- Enheten är påslagen\n- Enheten är ansluten till nätverket\n- Enheten är i samma subnät/VLAN som Home Assistant\n- Multicast UDP-trafik blockeras inte\n- Starta om enheten genom att stänga av och slå på strömmen\n\nProblemet försvinner automatiskt när data börjar komma in igen."
+    },
+    "device_unreachable_relay": {
+      "title": "Enheten kan inte nås",
+      "description": "DEFA Balancer har slutat skicka data till Home Assistant via reläet **{relay}**. Kontrollera följande:\n- Enheten är påslagen\n- Enheten är ansluten till nätverket\n- Reläet körs och finns i samma nätverk som Balancern\n- Reläet skickar till Home Assistant på UDP-port 57082\n- Din brandvägg tillåter UDP-port 57082 från reläet till Home Assistant\n- Starta om enheten genom att stänga av och slå på strömmen\n\nOm Balancern har flyttats till ett annat nätverk ändrar du dess anslutning med **Konfigurera om** på integrationssidan för DEFA Balancer.\n\nProblemet försvinner automatiskt när data börjar komma in igen."
     }
   },
   "entity": {

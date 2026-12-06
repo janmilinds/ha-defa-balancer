@@ -1,7 +1,8 @@
 {
   "config": {
     "progress": {
-      "scanning": "Etsitään laitteita verkosta, tämä voi kestää 2–10 sekuntia"
+      "scanning": "Etsitään laitteita verkosta, tämä voi kestää 2–10 sekuntia",
+      "relay_scanning": "Haetaan Balancerin tietoja välityspalvelimen {relay} kautta, tämä voi kestää 2–10 sekuntia"
     },
     "step": {
       "user": {
@@ -10,18 +11,48 @@
       "scanning": {
         "title": "Määritä DEFA Balancer"
       },
+      "relay_scanning": {
+        "title": "Määritä DEFA Balancer"
+      },
       "retry": {
         "title": "DEFA Balanceria ei löytynyt",
-        "description": "DEFA Balanceria ei löytynyt verkosta.\n\nTarkista:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä (tarkista reitittimen asetukset)\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle",
+        "description": "DEFA Balanceria ei löytynyt verkosta.\n\nTarkista:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä (tarkista reitittimen asetukset)\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOnko Balancer toisessa verkossa tai VLANissa? Määritä se välityspalvelimen kautta.",
         "menu_options": {
-          "user": "Etsi laitteita uudelleen"
+          "user": "Etsi laitteita uudelleen",
+          "relay": "Balancer toisessa verkossa"
+        },
+        "menu_option_descriptions": {
+          "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille."
         }
       },
       "already_configured": {
         "title": "Ei uusia DEFA Balancer -laitteita",
-        "description": "Löydetyt DEFA Balancer -laitteet on jo määritetty Home Assistantiin.",
+        "description": "Löydetyt DEFA Balancer -laitteet on jo määritetty Home Assistantiin.\n\nLisäätkö Balanceria toisesta verkosta tai VLANista? Määritä se välityspalvelimen kautta.",
         "menu_options": {
-          "user": "Etsi laitteita uudelleen"
+          "user": "Etsi laitteita uudelleen",
+          "relay": "Balancer toisessa verkossa"
+        },
+        "menu_option_descriptions": {
+          "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille."
+        }
+      },
+      "relay": {
+        "title": "Balancer toisessa verkossa",
+        "description": "Balancer lähettää tietonsa vain omaan verkkoonsa, joten toisesta verkosta ne tarvitsevat välityspalvelimen: pienen palvelun Balancerin verkossa, joka välittää tiedot Home Assistantille.\n\nMääritä välityspalvelin lähettämään Home Assistantin osoitteeseen UDP-porttiin **57082** ja salli tämä liikenne palomuurissa.",
+        "data": {
+          "relay_source": "Välityspalvelimen IP-osoite"
+        },
+        "data_description": {
+          "relay_source": "Välityspalvelimen osoite, ei Balancerin. Home Assistant hyväksyy tiedot vain tästä osoitteesta."
+        }
+      },
+      "relay_failed": {
+        "title": "Välityspalvelimelta ei tullut tietoja",
+        "description": "Home Assistant ei saanut DEFA Balancerin tietoja välityspalvelimelta **{relay}**.\n\nTarkista:\n- Välityspalvelin on käynnissä ja samassa verkossa kuin Balancer\n- Välityspalvelin lähettää Home Assistantin osoitteeseen **{listen_address}**, UDP-porttiin **{port}**\n- Palomuuri päästää UDP-portin {port} liikenteen välityspalvelimelta Home Assistantille\n- Yllä oleva välityspalvelimen osoite on oikein",
+        "menu_options": {
+          "relay_scanning": "Yritä uudelleen",
+          "relay": "Vaihda välityspalvelimen osoite",
+          "user": "Etsi tästä verkosta"
         }
       },
       "select": {
@@ -33,15 +64,41 @@
       },
       "connection_error": {
         "title": "Yhteysvirhe",
-        "description": "Home Assistant ei voinut käynnistää multicast-kuuntelua.\n\nTarkista verkko- ja järjestelmäasetukset ja yritä uudelleen."
+        "description": "Home Assistant ei voinut aloittaa Balancerin tietojen vastaanottoa.\n\nTarkista Home Assistant -laitteen verkkoasetukset ja yritä uudelleen."
+      },
+      "reconfigure": {
+        "title": "Vaihda yhteys",
+        "description": "Missä DEFA Balancer **{serial}** on nyt?",
+        "menu_options": {
+          "reconfigure_local": "Tässä verkossa",
+          "reconfigure_relay": "Balancer toisessa verkossa"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_local": "Home Assistant saa Balancerin tiedot suoraan.",
+          "reconfigure_relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille."
+        }
+      },
+      "reconfigure_relay": {
+        "title": "Balancer toisessa verkossa",
+        "description": "DEFA Balancer **{serial}**\n\nAnna sen välityspalvelimen osoite, joka välittää Balancerin tiedot. Home Assistant tarkistaa ennen tallennusta, että tiedot tulevat samalta Balancerilta.",
+        "data": {
+          "relay_source": "Välityspalvelimen IP-osoite"
+        },
+        "data_description": {
+          "relay_source": "Välityspalvelimen osoite, ei Balancerin. Home Assistant hyväksyy tiedot vain tästä osoitteesta."
+        }
       }
     },
     "error": {
-      "cannot_connect": "Multicast-socketia ei voitu avata. Tarkista, että multicast UDP -liikenne on sallittu verkossa.",
-      "no_device_found": "DEFA Balanceria ei löytynyt."
+      "cannot_connect": "Balancerin tietojen vastaanottoa ei voitu aloittaa. Tarkista Home Assistant -laitteen verkkoasetukset ja yritä uudelleen.",
+      "no_device_found": "DEFA Balanceria ei löytynyt.",
+      "invalid_relay_source": "Anna välityspalvelimen IPv4-osoite, esimerkiksi 192.168.40.20.",
+      "no_packets": "Tältä välityspalvelimelta ei tullut tietoja. Tarkista välityspalvelin ja palomuuri ja yritä uudelleen."
     },
     "abort": {
-      "already_configured": "DEFA Balancer ({serial}) on jo määritetty."
+      "already_configured": "DEFA Balancer ({serial}) on jo määritetty.",
+      "no_device_found": "Tästä verkosta ei löytynyt DEFA Balanceria. Mitään ei muutettu.",
+      "wrong_device": "Tiedot tulivat DEFA Balancerilta **{found}**, eivät Balancerilta **{expected}**. Mitään ei muutettu. Lisää kyseinen Balancer uutena laitteena."
     }
   },
   "options": {
@@ -59,7 +116,7 @@
   },
   "exceptions": {
     "cannot_listen": {
-      "message": "Multicast-socketia ei voitu avata: {error}"
+      "message": "Balancerin tietojen vastaanottoa ei voitu aloittaa: {error}"
     },
     "device_unreachable": {
       "message": "DEFA Balancerista ei ole saatu dataa – tarkista, että laite on päällä ja kytkettynä verkkoon."
@@ -75,6 +132,10 @@
     "device_unreachable": {
       "title": "Laite ei ole tavoitettavissa",
       "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
+    },
+    "device_unreachable_relay": {
+      "title": "Laite ei ole tavoitettavissa",
+      "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin välityspalvelimen **{relay}** kautta. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Välityspalvelin on käynnissä ja samassa verkossa kuin Balancer\n- Välityspalvelin lähettää Home Assistantille UDP-porttiin 57082\n- Palomuuri sallii UDP-portin 57082 liikenteen välityspalvelimelta Home Assistantille\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nJos Balancer on siirretty toiseen verkkoon, vaihda sen yhteys DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**.\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
     }
   },
   "entity": {
