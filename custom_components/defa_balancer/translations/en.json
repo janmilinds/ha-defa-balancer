@@ -1,7 +1,8 @@
 {
   "config": {
     "progress": {
-      "scanning": "Scanning devices from network, this may take 2 to 10 seconds"
+      "scanning": "Scanning devices from network, this may take 2 to 10 seconds",
+      "relay_scanning": "Listening for packets from the relay at {relay}, this may take 2 to 10 seconds"
     },
     "step": {
       "user": {
@@ -10,18 +11,48 @@
       "scanning": {
         "title": "Configure DEFA Balancer"
       },
+      "relay_scanning": {
+        "title": "Configure DEFA Balancer"
+      },
       "retry": {
         "title": "No DEFA Balancer found",
-        "description": "No DEFA Balancer found on the network.\n\nVerify:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked (check your router configuration)\n- Restart the device by turning its power off and on",
+        "description": "No DEFA Balancer found on the network.\n\nVerify:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked (check your router configuration)\n- Restart the device by turning its power off and on\n\nIs the Balancer on another network or VLAN? Set it up through a relay.",
         "menu_options": {
-          "user": "Search devices again"
+          "user": "Search devices again",
+          "relay": "Balancer on another network"
+        },
+        "menu_option_descriptions": {
+          "relay": "Requires a relay that forwards the Balancer's packets to Home Assistant."
         }
       },
       "already_configured": {
         "title": "No new DEFA Balancer found",
-        "description": "Discovered DEFA Balancer devices are already configured in Home Assistant.",
+        "description": "Discovered DEFA Balancer devices are already configured in Home Assistant.\n\nAdding a Balancer from another network or VLAN? Set it up through a relay.",
         "menu_options": {
-          "user": "Search devices again"
+          "user": "Search devices again",
+          "relay": "Balancer on another network"
+        },
+        "menu_option_descriptions": {
+          "relay": "Requires a relay that forwards the Balancer's packets to Home Assistant."
+        }
+      },
+      "relay": {
+        "title": "Balancer on another network",
+        "description": "Multicast does not cross networks, so the Balancer's packets need a relay: a small service on the Balancer's network that forwards each packet to Home Assistant.\n\nConfigure the relay to send to Home Assistant's address on UDP port **57082**, and allow that traffic in your firewall.",
+        "data": {
+          "relay_source": "Relay IP address"
+        },
+        "data_description": {
+          "relay_source": "The address of the relay, not of the Balancer. Only packets from this address are accepted."
+        }
+      },
+      "relay_failed": {
+        "title": "No packets from the relay",
+        "description": "Home Assistant received no DEFA Balancer packets from **{relay}**.\n\nVerify:\n- The relay is running and on the same network as the Balancer\n- The relay sends to **{listen_address}**, UDP port **{port}**, the address Home Assistant listens on for this relay\n- Your firewall allows UDP port {port} from the relay to Home Assistant\n- The relay address above is correct",
+        "menu_options": {
+          "relay_scanning": "Listen again",
+          "relay": "Change the relay address",
+          "user": "Search this network instead"
         }
       },
       "select": {
@@ -33,15 +64,42 @@
       },
       "connection_error": {
         "title": "Connection error",
-        "description": "Home Assistant could not start multicast listening.\n\nCheck network and host settings, then try again."
+        "description": "Home Assistant could not start listening.\n\nCheck network and host settings, then try again."
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "DEFA Balancer **{serial}** is connected through the relay at **{relay}** (\"-\" means this network). Where is it now?",
+        "menu_options": {
+          "reconfigure_local": "On this network",
+          "reconfigure_relay": "Balancer on another network"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_local": "Home Assistant receives the Balancer's multicast directly.",
+          "reconfigure_relay": "Requires a relay that forwards the Balancer's packets to Home Assistant."
+        }
+      },
+      "reconfigure_relay": {
+        "title": "Balancer on another network",
+        "description": "DEFA Balancer **{serial}**\n\nEnter the address of the relay that forwards the Balancer's packets. Home Assistant checks that the same Balancer answers before saving.",
+        "data": {
+          "relay_source": "Relay IP address"
+        },
+        "data_description": {
+          "relay_source": "The address of the relay, not of the Balancer. Only packets from this address are accepted."
+        }
       }
     },
     "error": {
       "cannot_connect": "Unable to open the multicast socket. Check that multicast UDP traffic is allowed on the network.",
-      "no_device_found": "No DEFA Balancer found."
+      "no_device_found": "No DEFA Balancer found.",
+      "invalid_relay_source": "Enter a single IPv4 address, for example 192.168.40.20.",
+      "no_packets": "No packets received from this relay. Check the relay and firewall, then try again."
     },
     "abort": {
-      "already_configured": "DEFA Balancer ({serial}) is already configured."
+      "already_configured": "DEFA Balancer ({serial}) is already configured.",
+      "no_device_found": "No DEFA Balancer found on this network. Nothing was changed.",
+      "wrong_device": "Packets arrived from DEFA Balancer **{found}**, not from **{expected}**. Nothing was changed. To add that Balancer, set it up as a new device.",
+      "reconfigure_successful": "Re-configuration was successful"
     }
   },
   "options": {
@@ -49,17 +107,12 @@
       "init": {
         "title": "Configure DEFA Balancer options",
         "data": {
-          "phase_voltage": "Phase voltage (V)",
-          "relay_source": "Relay source IP (optional)"
+          "phase_voltage": "Phase voltage (V)"
         },
         "data_description": {
-          "phase_voltage": "Phase voltage in volts (V), constrained to 100–250 V. Default is 230 V. This is used to calculate power from current readings. Note, that actual real-world voltage may vary depending on time, location and condition of the electrical grid, so power calculation are only approximate.",
-          "relay_source": "Leave empty to receive multicast from a Balancer on the same network. If a relay forwards the Balancer's packets from another VLAN, enter the relay's IPv4 address. Only packets from that address are then accepted."
+          "phase_voltage": "Phase voltage in volts (V), constrained to 100–250 V. Default is 230 V. This is used to calculate power from current readings. Note, that actual real-world voltage may vary depending on time, location and condition of the electrical grid, so power calculation are only approximate."
         }
       }
-    },
-    "error": {
-      "invalid_relay_source": "Enter a single IPv4 address, for example 192.168.40.111."
     }
   },
   "exceptions": {
@@ -84,33 +137,15 @@
   },
   "entity": {
     "sensor": {
-      "l1_current": {
-        "name": "L1 Current"
-      },
-      "l2_current": {
-        "name": "L2 Current"
-      },
-      "l3_current": {
-        "name": "L3 Current"
-      },
-      "l1_power": {
-        "name": "L1 Power"
-      },
-      "l2_power": {
-        "name": "L2 Power"
-      },
-      "l3_power": {
-        "name": "L3 Power"
-      },
-      "total_power": {
-        "name": "Total Power"
-      },
-      "firmware": {
-        "name": "Firmware"
-      },
-      "packet_count": {
-        "name": "Packet Count"
-      }
+      "l1_current": { "name": "L1 Current" },
+      "l2_current": { "name": "L2 Current" },
+      "l3_current": { "name": "L3 Current" },
+      "l1_power": { "name": "L1 Power" },
+      "l2_power": { "name": "L2 Power" },
+      "l3_power": { "name": "L3 Power" },
+      "total_power": { "name": "Total Power" },
+      "firmware": { "name": "Firmware" },
+      "packet_count": { "name": "Packet Count" }
     }
   }
 }
