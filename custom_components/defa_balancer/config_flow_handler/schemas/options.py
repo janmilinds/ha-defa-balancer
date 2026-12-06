@@ -13,7 +13,7 @@ from typing import Any
 
 import probatio
 
-from custom_components.defa_balancer.const import CONF_PHASE_VOLTAGE, CONF_RELAY_SOURCE, DEFAULT_PHASE_VOLTAGE
+from custom_components.defa_balancer.const import CONF_PHASE_VOLTAGE, DEFAULT_PHASE_VOLTAGE
 from homeassistant.helpers import selector
 
 
@@ -42,10 +42,6 @@ def get_options_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Sc
                     mode=selector.NumberSelectorMode.BOX,
                 ),
             ),
-            probatio.Optional(
-                CONF_RELAY_SOURCE,
-                description={"suggested_value": defaults.get(CONF_RELAY_SOURCE, "")},
-                ): selector.TextSelector(),
         },
     )
 
