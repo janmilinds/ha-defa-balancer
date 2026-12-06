@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0](https://github.com/janmilinds/ha-defa-balancer/compare/v1.1.0...v1.2.0) (2026-12-06)
+
+
+### 🎉 What's new
+
+* **config-flow:** set up a Balancer behind a unicast relay ([#81](https://github.com/janmilinds/ha-defa-balancer/issues/81)) ([57f0e8f](https://github.com/janmilinds/ha-defa-balancer/commit/57f0e8fb05e40eb4d02c443d51677dfb16b6ebc7))
+* **coordinator:** share one UDP socket between entries and the setup scan ([#84](https://github.com/janmilinds/ha-defa-balancer/issues/84)) ([906936e](https://github.com/janmilinds/ha-defa-balancer/commit/906936efc1331833d25190a8967d622d9b7aa766))
+
 ## [1.1.0](https://github.com/janmilinds/ha-defa-balancer/compare/v1.0.1...v1.1.0) (2026-11-30)
 
 
