@@ -12,7 +12,7 @@ from custom_components.defa_balancer.coordinator.listeners import (
     UDPBalancerListener,
     _DatagramProtocol,
 )
-from tests.test_constants import FAKE_FIRMWARE, FAKE_SERIAL
+from tests.test_constants import FAKE_FIRMWARE, FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
 
 
 def _packet(serial: str = FAKE_SERIAL, l1: float = 1.0, l2: float = 1.0, l3: float = 1.0) -> BalancerPacket:
@@ -225,6 +225,51 @@ async def test_udp_listener_binds_to_multicast_group() -> None:
         await listener.start()
 
     sock.bind.assert_called_once_with(("234.222.250.1", 57082))
+
+@pytest.mark.unit
+async def test_udp_listener_relay_mode_binds_to_local_address() -> None:
+    """Relay mode binds to one local address, never all interfaces, and joins no group."""
+    listener = UDPBalancerListener(
+        "234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP, bind_address=FAKE_LISTEN_IP
+    )
+    sock = MagicMock()
+    loop = asyncio.get_running_loop()
+    with (
+        patch("custom_components.defa_balancer.coordinator.listeners.socket.socket", return_value=sock),
+        patch.object(loop, "create_datagram_endpoint", AsyncMock(return_value=(MagicMock(), MagicMock()))),
+    ):
+        await listener.start()
+
+    sock.bind.assert_called_once_with((FAKE_LISTEN_IP, 57082))
+    assert all(call.args[1] != socket.IP_ADD_MEMBERSHIP for call in sock.setsockopt.call_args_list)
+
+
+@pytest.mark.unit
+async def test_udp_listener_relay_mode_without_bind_address_raises() -> None:
+    """Relay mode without a local address raises OSError and closes the socket."""
+    listener = UDPBalancerListener("234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP)
+    sock = MagicMock()
+    with (
+        patch("custom_components.defa_balancer.coordinator.listeners.socket.socket", return_value=sock),
+        pytest.raises(OSError),
+    ):
+        await listener.start()
+
+    sock.bind.assert_not_called()
+    sock.close.assert_called_once()
+
+
+@pytest.mark.unit
+async def test_datagram_protocol_relay_mode_filters_source() -> None:
+    """In relay mode only packets from the relay address are accepted."""
+    listener = UDPBalancerListener("234.222.250.1", 57082, serial=None, relay_source=FAKE_RELAY_IP)
+    protocol = _DatagramProtocol(listener)
+
+    protocol.datagram_received(_build_packet_bytes(), ("192.168.40.99", 57082))
+    assert listener.get_latest() == []
+
+    protocol.datagram_received(_build_packet_bytes(), (FAKE_RELAY_IP, 57082))
+    assert len(listener.get_latest()) == 1
 
 
 @pytest.mark.unit
