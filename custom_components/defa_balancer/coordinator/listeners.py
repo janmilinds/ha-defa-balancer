@@ -48,13 +48,12 @@ class UDPBalancerListener(BalancerListener):
         relay_source: str | None = None,
     ) -> None:
         """Initialize with the multicast endpoint, an optional serial filter and an optional relay source."""
-        self._hass = hass
+        self._shared = async_get_shared_listener(hass)
         self.multicast_group = multicast_group
         self.multicast_port = multicast_port
-        self.serial = serial
-        self.relay_source = relay_source
+        self.serial = serial or None
+        self.relay_source = relay_source or None
         self.bind_address: str | None = None
-        self._subscribed = False
         self._buffer: deque[tuple[float, BalancerPacket]] = deque(maxlen=buffer_size)
         self._packet_event: asyncio.Event = asyncio.Event()
         self._last_packet_timestamp: float | None = None
@@ -64,17 +63,14 @@ class UDPBalancerListener(BalancerListener):
 
         Raises OSError when the socket cannot be opened or no local address routes to the relay.
         """
-        if self._subscribed:
-            return
-        self.bind_address = await async_get_shared_listener(self._hass).async_subscribe(self)
-        self._subscribed = True
+        if self.bind_address is None:
+            self.bind_address = await self._shared.async_subscribe(self)
 
     async def stop(self) -> None:
         """Unsubscribe; the shared socket closes once no listener is left on it."""
-        if not self._subscribed:
-            return
-        async_get_shared_listener(self._hass).async_unsubscribe(self)
-        self._subscribed = False
+        if self.bind_address is not None:
+            self._shared.async_unsubscribe(self, self.bind_address)
+            self.bind_address = None
 
     def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
         """Return a snapshot of the buffered packets, only those at most *max_age* seconds old when given."""

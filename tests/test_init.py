@@ -30,8 +30,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util.dt import utcnow
+from tests.packets import build_packet_bytes
 from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_RELAY_IP, FAKE_SERIAL
-from tests.test_shared_listener import build_packet_bytes
 
 
 def _mock_entry() -> MockConfigEntry:
@@ -608,12 +608,12 @@ async def test_e2e_setup_retry_recovery(
 
 @pytest.mark.integration
 @pytest.mark.enable_socket
-async def test_two_balancers_behind_one_relay_both_report(hass: HomeAssistant, socket_enabled: None) -> None:
+async def test_two_balancers_behind_one_relay_both_report(
+    hass: HomeAssistant, socket_enabled: None, unused_udp_port: int
+) -> None:
     """E2E over real sockets: two entries behind the same relay both load and each shows its own Balancer."""
     del socket_enabled
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as temp_sock:
-        temp_sock.bind(("127.0.0.1", 0))
-        port = temp_sock.getsockname()[1]
+    port = unused_udp_port
     currents_ma = {FAKE_SERIAL: 8500, FAKE_DUPLICATE_SERIAL: 3000}
     entries = [
         MockConfigEntry(

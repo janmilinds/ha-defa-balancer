@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.defa_balancer.api import parse_packet
 from custom_components.defa_balancer.const import DOMAIN, LOGGER
+from homeassistant.helpers.singleton import singleton
 from homeassistant.util.hass_dict import HassKey
 
 if TYPE_CHECKING:
@@ -38,14 +39,13 @@ def _local_address_towards(target: str) -> str | None:
         return probe.getsockname()[0]
 
 
+@singleton(DATA_SHARED_LISTENER)
 def async_get_shared_listener(hass: HomeAssistant) -> SharedBalancerListener:
     """Return the shared listener, creating it on first use.
 
     A config flow can need it before the integration's async_setup has run.
     """
-    if (shared := hass.data.get(DATA_SHARED_LISTENER)) is None:
-        shared = hass.data[DATA_SHARED_LISTENER] = SharedBalancerListener()
-    return shared
+    return SharedBalancerListener()
 
 
 class _SharedSocket(asyncio.DatagramProtocol):
@@ -53,8 +53,15 @@ class _SharedSocket(asyncio.DatagramProtocol):
 
     def __init__(self) -> None:
         self.subscriptions: list[UDPBalancerListener] = []
-        self.transport: asyncio.DatagramTransport | None = None
         self._ignored_sources: set[str] = set()
+
+    def connection_made(self, transport: asyncio.BaseTransport) -> None:
+        self.transport = transport
+
+    def add(self, subscription: UDPBalancerListener) -> None:
+        """Route datagrams to *subscription* too, and log ignored sources afresh for the new set of relays."""
+        self.subscriptions.append(subscription)
+        self._ignored_sources.clear()
 
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
         source = addr[0]
@@ -106,20 +113,18 @@ class SharedBalancerListener:
                     bind_address, subscription.multicast_port, join_group=not subscription.relay_source
                 )
                 self._sockets[key] = shared
-            shared.subscriptions.append(subscription)
+            shared.add(subscription)
         return bind_address
 
-    def async_unsubscribe(self, subscription: UDPBalancerListener) -> None:
-        """Stop routing datagrams to *subscription*, and close a socket nobody else subscribes to."""
-        for key, shared in list(self._sockets.items()):
-            if subscription not in shared.subscriptions:
-                continue
-            shared.subscriptions.remove(subscription)
-            if not shared.subscriptions:
-                if shared.transport is not None:
-                    shared.transport.close()
-                del self._sockets[key]
-                LOGGER.debug("UDP listener stopped for %s:%s", *key)
+    def async_unsubscribe(self, subscription: UDPBalancerListener, bind_address: str) -> None:
+        """Stop routing datagrams to *subscription*, and close the socket once nobody else subscribes to it."""
+        key = (bind_address, subscription.multicast_port)
+        shared = self._sockets[key]
+        shared.subscriptions.remove(subscription)
+        if not shared.subscriptions:
+            shared.transport.close()
+            del self._sockets[key]
+            LOGGER.debug("UDP listener stopped for %s:%s", *key)
 
     @staticmethod
     async def _async_open(address: str, port: int, *, join_group: bool) -> _SharedSocket:
@@ -136,10 +141,9 @@ class SharedBalancerListener:
             sock.setblocking(False)
 
             shared = _SharedSocket()
-            transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(lambda: shared, sock=sock)
+            await asyncio.get_running_loop().create_datagram_endpoint(lambda: shared, sock=sock)
         except OSError:
             sock.close()
             raise
-        shared.transport = transport
         LOGGER.debug("UDP listener started for %s:%s", address, port)
         return shared

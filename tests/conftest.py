@@ -1,6 +1,8 @@
 """Shared test fixtures for DEFA Balancer integration."""
 
-from collections.abc import Generator
+import asyncio
+from collections.abc import AsyncGenerator, Generator
+from dataclasses import dataclass, field
 from datetime import timedelta
 import logging
 from typing import Any
@@ -25,7 +27,16 @@ from custom_components.defa_balancer.coordinator.listeners import MockBalancerLi
 from custom_components.defa_balancer.data import DEFABalancerConfigEntry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
-from tests.test_constants import DEFAULT_MOCK_L1, DEFAULT_MOCK_L2, DEFAULT_MOCK_L3, FAKE_FIRMWARE, FAKE_SERIAL
+from tests.test_constants import (
+    DEFAULT_MOCK_L1,
+    DEFAULT_MOCK_L2,
+    DEFAULT_MOCK_L3,
+    FAKE_FIRMWARE,
+    FAKE_LISTEN_IP,
+    FAKE_SERIAL,
+)
+
+_SHARED = "custom_components.defa_balancer.coordinator.shared_listener"
 
 
 @pytest.fixture(autouse=True)
@@ -137,3 +148,47 @@ async def init_integration(
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     return config_entry
+
+
+@dataclass
+class MockUDPSockets:
+    """What the mocked socket layer opened, keyed by bind address."""
+
+    sockets: dict[str, MagicMock] = field(default_factory=dict)
+    transports: dict[str, MagicMock] = field(default_factory=dict)
+    protocols: dict[str, Any] = field(default_factory=dict)
+    local_address: MagicMock = field(default_factory=MagicMock)
+    endpoint: MagicMock = field(default_factory=MagicMock)
+    opened: int = 0
+
+
+@pytest.fixture
+async def mock_udp_sockets() -> AsyncGenerator[MockUDPSockets]:
+    """Replace socket creation, the route to a relay and the datagram endpoint of the shared listener.
+
+    Every relay routes through FAKE_LISTEN_IP.
+    """
+    mocks = MockUDPSockets()
+
+    def _socket(*_args: Any) -> MagicMock:
+        sock = MagicMock()
+        sock.bind.side_effect = lambda address: mocks.sockets.__setitem__(address[0], sock)
+        mocks.opened += 1
+        return sock
+
+    async def _endpoint(factory: Any, sock: MagicMock) -> tuple[MagicMock, Any]:
+        address = sock.bind.call_args.args[0][0]
+        transport = mocks.transports[address] = MagicMock()
+        protocol = mocks.protocols[address] = factory()
+        protocol.connection_made(transport)
+        return transport, protocol
+
+    loop = asyncio.get_running_loop()
+    with (
+        patch(f"{_SHARED}.socket.socket", side_effect=_socket),
+        patch(f"{_SHARED}._local_address_towards", return_value=FAKE_LISTEN_IP) as local_address,
+        patch.object(loop, "create_datagram_endpoint", side_effect=_endpoint) as endpoint,
+    ):
+        mocks.local_address = local_address
+        mocks.endpoint = endpoint
+        yield mocks

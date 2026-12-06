@@ -20,8 +20,9 @@ from custom_components.defa_balancer.coordinator import MockBalancerListener, UD
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from tests.conftest import MockUDPSockets
+from tests.packets import build_packet_bytes
 from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_LISTEN_IP, FAKE_RELAY_IP, FAKE_SERIAL
-from tests.test_shared_listener import build_packet_bytes
 
 
 class _FakeScanListener:
@@ -77,7 +78,6 @@ async def _poll_until_done(hass: HomeAssistant, result: dict, max_steps: int = 5
 
 
 _FLOW = "custom_components.defa_balancer.config_flow_handler.config_flow"
-_SHARED = "custom_components.defa_balancer.coordinator.shared_listener"
 
 
 def _scan_results(*results: list[str]):
@@ -508,6 +508,28 @@ async def test_config_flow_async_remove_cancels_task_and_stops_listener(
 
 
 @pytest.mark.unit
+async def test_flow_removed_while_listener_starts_leaves_no_subscription(
+    hass: HomeAssistant, mock_udp_sockets: MockUDPSockets
+) -> None:
+    """Closing the flow while its listener is still opening the socket unsubscribes it once the open finishes."""
+    flow = DEFABalancerConfigFlowHandler()
+    flow.hass = hass
+    open_endpoint = mock_udp_sockets.endpoint.side_effect
+
+    async def _remove_flow_while_opening(*args: Any, **kwargs: Any) -> Any:
+        flow.async_remove()
+        return await open_endpoint(*args, **kwargs)
+
+    mock_udp_sockets.endpoint.side_effect = _remove_flow_while_opening
+
+    assert await flow._start_scan() is None
+    await hass.async_block_till_done()
+
+    mock_udp_sockets.transports[DEFAULT_MULTICAST_GROUP].close.assert_called_once()
+    assert flow._scan_task is None
+
+
+@pytest.mark.unit
 async def test_async_step_user_cancels_scan_task(hass: HomeAssistant) -> None:
     """`async_step_user` cancels an in-progress scan task before scanning."""
     flow = DEFABalancerConfigFlowHandler()
@@ -804,24 +826,11 @@ async def test_config_flow_relay_retry_after_listener_error_stays_on_relay(
 
 @pytest.mark.unit
 async def test_relay_scan_shares_the_socket_of_a_loaded_relay_entry(
-    hass: HomeAssistant, enable_custom_integrations: None
+    hass: HomeAssistant, enable_custom_integrations: None, mock_udp_sockets: MockUDPSockets
 ) -> None:
     """A relay scan beside a loaded relay entry on the same address takes none of its packets and keeps its socket."""
     del enable_custom_integrations
-    protocols: dict[str, Any] = {}
-    transports: dict[str, MagicMock] = {}
-
-    async def _endpoint(factory: Any, sock: MagicMock) -> tuple[MagicMock, Any]:
-        address = sock.bind.call_args.args[0][0]
-        protocols[address] = factory()
-        transports[address] = MagicMock()
-        return transports[address], protocols[address]
-
-    loop = asyncio.get_running_loop()
     with (
-        patch(f"{_SHARED}.socket.socket", side_effect=lambda *_args: MagicMock()),
-        patch(f"{_SHARED}._local_address_towards", return_value=FAKE_LISTEN_IP),
-        patch.object(loop, "create_datagram_endpoint", side_effect=_endpoint),
         patch(f"{_FLOW}.SCAN_TIMEOUT_INITIAL", 0.01),
         patch(f"{_FLOW}.SCAN_TIMEOUT_RETRY", 0.01),
     ):
@@ -837,7 +846,7 @@ async def test_relay_scan_shares_the_socket_of_a_loaded_relay_entry(
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RELAY_SOURCE: FAKE_RELAY_IP})
         assert result["step_id"] == "relay_scanning"
 
-        relay_socket = protocols[FAKE_LISTEN_IP]
+        relay_socket = mock_udp_sockets.protocols[FAKE_LISTEN_IP]
         relay_socket.datagram_received(build_packet_bytes(serial=FAKE_SERIAL), (FAKE_RELAY_IP, DEFAULT_MULTICAST_PORT))
         relay_socket.datagram_received(
             build_packet_bytes(serial=FAKE_DUPLICATE_SERIAL), (FAKE_RELAY_IP, DEFAULT_MULTICAST_PORT)
@@ -851,8 +860,8 @@ async def test_relay_scan_shares_the_socket_of_a_loaded_relay_entry(
 
         hass.config_entries.flow.async_abort(result["flow_id"])
         await hass.async_block_till_done()
-        transports[FAKE_LISTEN_IP].close.assert_not_called()
-        transports[DEFAULT_MULTICAST_GROUP].close.assert_called_once()
+        mock_udp_sockets.transports[FAKE_LISTEN_IP].close.assert_not_called()
+        mock_udp_sockets.transports[DEFAULT_MULTICAST_GROUP].close.assert_called_once()
 
         relay_socket.datagram_received(build_packet_bytes(serial=FAKE_SERIAL), (FAKE_RELAY_IP, DEFAULT_MULTICAST_PORT))
         assert len(entry_listener.get_latest()) == 2
