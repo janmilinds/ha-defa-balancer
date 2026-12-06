@@ -58,7 +58,7 @@ async def async_setup_entry(
     entry: DEFABalancerConfigEntry,
 ) -> None:
     """Set up DEFA Balancer from a config entry."""
-    relay_source = (entry.options.get(CONF_RELAY_SOURCE) or "").strip() or None
+    relay_source = (entry.data.get(CONF_RELAY_SOURCE) or "").strip() or None
     bind_address = None
     if relay_source:
         bind_address = await network.async_get_source_ip(hass, target_ip=relay_source)
