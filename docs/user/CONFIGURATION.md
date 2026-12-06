@@ -83,8 +83,8 @@ Home Assistant listens again and saves the change only if it hears the same Bala
 
 The DEFA Balancer uses a **push architecture** — data flows from device to Home Assistant without polling:
 
-1. **Device broadcasts:** The Balancer continuously sends UDP multicast packets containing current measurements and firmware version
-2. **Listener captures:** The integration's UDP listener receives packets and stores them in a ring buffer (last 25 packets)
+1. **Device broadcasts:** The Balancer continuously sends UDP multicast packets containing current measurements and firmware version. A relay, if you use one, sends the same packets on to Home Assistant.
+2. **Listener captures:** Balancers that reach Home Assistant the same way — through multicast, or through relays that arrive on the same local address — share one connection. Home Assistant passes each packet to the device it belongs to, which keeps its last 25 packets
 3. **Coordinator reads:** Every 10 seconds, the DataUpdateCoordinator reads the latest packets from the buffer and updates entity states
 4. **Unavailability detection:** If no fresh packet arrives within 15 seconds, sensors are marked "unavailable"
 5. **Offline repair issue:** If the device remains unreachable for 60 seconds, a persistent repair issue is created to notify the user
@@ -205,11 +205,10 @@ If sensors show "unavailable" after 15 seconds without updates (or stay "unknown
 ## Known Limitations
 
 - **Power is estimated, not measured:** The Balancer measures current only, so the power sensors show current × phase voltage — apparent power. With heat pumps, compressors or electronics running, the reading can be up to about 40 % above the active power your electricity meter measures. This is a deliberate trade-off and the sensors will stay as they are; see [Power calculation](#power-calculation).
-- **Multicast only:** The device communicates via multicast UDP. Routed or VPN-connected Home Assistant instances that cannot receive multicast traffic will not work.
+- **Multicast or a relay:** The device communicates via multicast UDP. If Home Assistant cannot receive multicast traffic, for example on another VLAN or behind a VPN, it needs a relay that sends the packets on to it; see [Balancer behind a relay](#balancer-behind-a-relay).
 - **IPv4 only:** IPv6 multicast is not supported.
 - **No device control:** The integration is read-only — it monitors current and power but cannot control the Balancer or connected chargers.
 - **Single network interface:** The listener joins the multicast group on the interface the operating system picks by default (`0.0.0.0`). On hosts with several network interfaces, it may listen on a different interface than the one the device is on.
-- **One Balancer through a relay:** Home Assistant listens for relayed packets on one address and port, so only one Balancer can be set up through a relay. Balancers on the local network are not affected.
 - **No energy dashboard support:** Sensors report instantaneous power (W), not energy (kWh). A Riemann integration helper can be used to create energy sensors.
 - **Fixed multicast address:** The multicast group and port are determined by the device firmware and cannot be changed.
 - **No authentication:** The device's packets are neither signed nor encrypted. Anyone on the same local network can send packets that Home Assistant accepts as readings from your device. Keep the device and Home Assistant on a network you trust.

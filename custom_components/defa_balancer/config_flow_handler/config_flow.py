@@ -309,22 +309,27 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return None
 
     async def _start_scan(self) -> asyncio.Task[list[str]] | None:
-        """Open a listener (multicast, or relay mode if a relay is set) and start the scan.
+        """Subscribe a listener (multicast, or relay mode if a relay is set) and start the scan.
 
         Returns the scan task, or None when the listener could not be opened.
         """
-        self._listener = UDPBalancerListener(
+        listener = self._listener = UDPBalancerListener(
+            self.hass,
             DEFAULT_MULTICAST_GROUP,
             DEFAULT_MULTICAST_PORT,
             serial=None,
             relay_source=self._relay_source,
         )
         try:
-            await self._listener.start()
+            await listener.start()
         except OSError:
             await self._stop_listener()
             return None
-        self._listen_address = self._listener.bind_address
+        if self._listener is not listener:
+            # async_remove ran while start() was awaiting; its stop() came too early to unsubscribe.
+            await listener.stop()
+            return None
+        self._listen_address = listener.bind_address
         self._scan_task = self.hass.async_create_task(self._do_scan())
         return self._scan_task
 

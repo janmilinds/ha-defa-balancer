@@ -385,7 +385,7 @@ async def test_coordinator_ignores_packets_from_before_an_outage(hass: HomeAssis
     """After an outage, only packets received since recovery are averaged."""
     config_entry = _make_config_entry()
     config_entry.add_to_hass(hass)
-    listener = UDPBalancerListener("234.222.250.1", 57082, serial=None)
+    listener = UDPBalancerListener(hass, "234.222.250.1", 57082, serial=None)
     coordinator = _make_coordinator(hass, listener, config_entry)
     loop = asyncio.get_running_loop()
     before_outage = loop.time() - 100.0
