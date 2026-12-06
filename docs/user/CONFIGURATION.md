@@ -84,7 +84,7 @@ Home Assistant listens again and saves the change only if it hears the same Bala
 The DEFA Balancer uses a **push architecture** — data flows from device to Home Assistant without polling:
 
 1. **Device broadcasts:** The Balancer continuously sends UDP multicast packets containing current measurements and firmware version. A relay, if you use one, sends the same packets on to Home Assistant.
-2. **Listener captures:** Home Assistant receives the packets of every configured Balancer on one shared connection and passes each packet to the device it belongs to, which keeps its last 25 packets
+2. **Listener captures:** Balancers that reach Home Assistant the same way — through multicast, or through relays that arrive on the same local address — share one connection. Home Assistant passes each packet to the device it belongs to, which keeps its last 25 packets
 3. **Coordinator reads:** Every 10 seconds, the DataUpdateCoordinator reads the latest packets from the buffer and updates entity states
 4. **Unavailability detection:** If no fresh packet arrives within 15 seconds, sensors are marked "unavailable"
 5. **Offline repair issue:** If the device remains unreachable for 60 seconds, a persistent repair issue is created to notify the user
