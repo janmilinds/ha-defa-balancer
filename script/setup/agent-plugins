@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # script/setup/agent-plugins: Install the agent plugins this repository enables, at the version it pins
 #
@@ -22,6 +22,7 @@ cd "$SCRIPT_DIR/../.."
 # shellcheck source=script/.lib/output.sh
 source "$SCRIPT_DIR/../.lib/output.sh"
 
+track_run agent-plugins
 run_hook "setup/agent-plugins" "pre"
 
 args=("$@")

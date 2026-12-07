@@ -13,8 +13,10 @@ paths:
 ## Linting and Validation
 
 `script/markdown` formats and reports; the configuration is `.markdownlint.json`. The three rules that differ from the
-defaults and would otherwise surprise you: **MD013 off** (no line-length limit), **MD033 off** (inline HTML allowed),
-**MD041 off** (the first line need not be an H1). MD049/MD050 enforce `_italic_` and `**bold**`.
+defaults and would otherwise surprise you: **MD013 off** (no line-length limit), **MD033 with an allowlist** (inline
+HTML only from `allowed_elements` in `.markdownlint.json` — `div`, `p`, `img`, `details`, `table` and friends; an
+element outside it fails the lint), **MD041 off** (the first line need not be an H1). MD049/MD050 enforce `_italic_`
+and `**bold**`.
 
 ## Conventions here
 
@@ -56,7 +58,9 @@ what does not apply: supported and unsupported devices, prerequisites, configura
 functionality, triggers, conditions and actions, examples, data updates, known limitations, troubleshooting, and
 removing the integration. Most of these answer a Quality Scale `docs-*` rule — `docs-data-update`,
 `docs-known-limitations`, `docs-troubleshooting`, `docs-removal-instructions` and the rest — so a missing section is
-usually a missing rule. Which file meets which rule here:
+usually a missing rule. Which file meets which rule in the blueprint's default layout — a project whose user
+documentation lives elsewhere, such as its own documentation site, names its own pages for these rules in `AGENTS.md`,
+and that mapping wins over this table:
 
 | Rules                                                                                                                           | Where                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
