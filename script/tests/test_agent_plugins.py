@@ -1,5 +1,6 @@
 """Tests for script/.lib/agent_plugins.py, which installs the pinned agent plugins and checks the settings agree."""
 
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -302,3 +303,50 @@ def test_failed_claude_install_is_not_reported_as_done(
     out = _install(tmp_path, monkeypatch, capsys, {"claude plugin install plan@example-skills": "network down"})
     assert "✓ Claude Code" not in out
     assert "⚠ Claude Code" in out
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["agent_plugins.py", "claude_project_settings.py", "sync_carry_over.py"])
+def test_setup_modules_parse_on_an_older_python(name: str) -> None:
+    """A cloud environment's setup script runs these with the system python3, before mise installs Python 3.14."""
+    source = (MODULE.parent / name).read_text(encoding="utf-8")
+    ast.parse(source, filename=name, feature_version=(3, 11))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("local", "moved"),
+    [
+        pytest.param({}, [], id="never-installed"),
+        pytest.param(
+            {"extraKnownMarketplaces": {MARKET: {"source": {"source": "github", "ref": "v1.2.0"}}}}, [], id="current"
+        ),
+        pytest.param(
+            {"extraKnownMarketplaces": {MARKET: {"source": {"source": "github", "ref": "v1.1.0"}}}},
+            [MARKET],
+            id="behind",
+        ),
+        pytest.param(
+            {"extraKnownMarketplaces": {MARKET: {"source": {"source": "directory", "path": "../skills"}}}},
+            [],
+            id="local-checkout",
+        ),
+        pytest.param({"extraKnownMarketplaces": {MARKET: {"source": {"source": "github"}}}}, [], id="no-ref"),
+    ],
+)
+def test_a_local_pin_left_behind_by_a_bump_is_reported(local: dict, moved: list[str]) -> None:
+    """The local settings win over the project's, so a checkout bootstrapped before a bump keeps the old release."""
+    pins = agent_plugins.pins_from_settings(SETTINGS)
+    assert agent_plugins.moved_marketplaces(pins, local) == moved
+
+
+@pytest.mark.unit
+def test_strict_fails_unless_claude_code_got_every_plugin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The cloud hook needs the outcome as an exit code; everywhere else a failed install stays a warning."""
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(agent_plugins.shutil, "which", lambda _name: None)
+    assert agent_plugins.install(agent_plugins.pins_from_settings(SETTINGS)) is False
+
+    monkeypatch.setattr(agent_plugins, "install", lambda _pins: False)
+    assert agent_plugins.main(["--strict"]) == agent_plugins.EXIT_CLAUDE_NOT_INSTALLED
+    assert agent_plugins.main([]) == 0

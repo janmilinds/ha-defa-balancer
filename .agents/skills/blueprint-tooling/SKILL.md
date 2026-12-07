@@ -124,8 +124,8 @@ file and asking a human to click through the UI.
 
 Authentication is automatic: `script/develop` runs `script/setup/seed-auth`, which mints a long-lived access token
 offline into `config/.storage/dev_access_token`. `script/ha` reads that file itself, so **the token never appears in a
-command line or in output**. On a fresh environment the instance has to be onboarded in the browser once; the token
-then appears on the next `script/develop`. Every command with its options: [`references/ha-cli.md`](references/ha-cli.md).
+command line or in output**. On a config directory with no user yet it first creates the owner `dev`, password in
+`config/.storage/dev_password`, so the token is there on the first `script/develop`. Every command with its options: [`references/ha-cli.md`](references/ha-cli.md).
 
 ### When a check keeps failing
 
