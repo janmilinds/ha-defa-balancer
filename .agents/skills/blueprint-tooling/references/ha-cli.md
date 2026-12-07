@@ -16,12 +16,12 @@ every start, so there is nothing to set up and nothing to paste.
 `script/ha` reads that file itself. **The token never appears in a command line, in output, or in an agent's context** —
 `script/ha token` prints metadata only.
 
-| Situation                             | What happens                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| Instance not onboarded yet            | No token. Complete onboarding in the browser, then restart Home Assistant once. |
-| Just after `script/setup/reset`       | Same — the token appears on the **second** `script/develop`.                    |
-| Token expired or revoked              | `script/ha token --rotate` with Home Assistant **stopped**.                     |
-| You do not want a token in this clone | `export HA_DEV_TOKEN=0` in `script/hooks/develop.pre.sh`.                       |
+| Situation                             | What happens                                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Instance not onboarded yet            | Only with `HA_DEV_USER=0`, which creates no `dev` owner: complete onboarding in the browser, then restart Home Assistant once. |
+| Just after `script/setup/reset`       | The `dev` owner is created again, so the token is there on the first `script/develop`; with `HA_DEV_USER=0`, on the second.    |
+| Token expired or revoked              | `script/ha token --rotate` with Home Assistant **stopped**.                                                                    |
+| You do not want a token in this clone | `export HA_DEV_TOKEN=0` in `script/hooks/develop.pre.sh`.                                                                      |
 
 ## Global options
 

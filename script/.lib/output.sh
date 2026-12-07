@@ -1,7 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Output formatting library for consistent script styling
 # Source this file in your scripts with: source "$(dirname "$0")/../.lib/output.sh"
 # shellcheck disable=SC2034  # All variables in this library are used by sourcing scripts
+
+if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+    printf 'These scripts need bash 4.4 or newer; %s is %s.\n' "$BASH" "$BASH_VERSION" >&2
+    printf 'On macOS: brew install bash, and make sure /opt/homebrew/bin comes before /bin in PATH.\n' >&2
+    exit 1
+fi
 
 readonly RED='\033[0;31m'
 readonly GREEN='\033[0;32m'
@@ -242,17 +248,40 @@ run_hook() {
 }
 
 # Print how the last run of a script that calls track_run went: running, done, failed or nothing. A run whose process
-# is gone without recording an end counts as failed.
+# is gone without recording an end counts as failed — or as nothing when it began before this machine booted.
 run_state() {
-    local state pid
+    local state
     state="$(cat ".local/$1.status" 2>/dev/null || true)"
     if [[ $state == "running" ]]; then
-        pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
-        if [[ -z $pid ]] || ! kill -0 "$pid" 2>/dev/null; then
+        if ! _run_alive "$1"; then
             state="failed"
+            # A cloud session starts from a snapshot that can hold the status of a run the snapshot interrupted.
+            if _written_before_boot ".local/$1.status"; then
+                state=""
+            fi
         fi
     fi
     printf '%s' "$state"
+}
+
+# Whether the run track_run recorded still has its process. The lock track_run holds answers across PID namespaces,
+# which a cloud session's hooks may be in; without flock (macOS) or a lock file, the PID does.
+_run_alive() {
+    if command -v flock >/dev/null 2>&1 && [[ -f ".local/$1.lock" ]]; then
+        ! flock -n ".local/$1.lock" true 2>/dev/null
+        return
+    fi
+    local pid
+    pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
+    [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# Whether a file was last written before this machine booted; false where the boot time is unknown (macOS).
+_written_before_boot() {
+    local booted written
+    booted="$(awk '/^btime / { print $2 }' /proc/stat 2>/dev/null)" || return 1
+    written="$(stat -c %Y "$1" 2>/dev/null)" || return 1
+    [[ -n $booted && -n $written ]] && ((written < booted))
 }
 
 # Record this script's run in .local/<name>.status and .local/<name>.pid, and its outcome when it exits. With
@@ -264,6 +293,11 @@ track_run() {
     fi
     mkdir -p .local
     echo "$$" >".local/$name.pid"
+    if command -v flock >/dev/null 2>&1; then
+        # Held until this script and every process it started have exited; see _run_alive.
+        exec {_TRACK_RUN_LOCK}>".local/$name.lock"
+        flock -n "$_TRACK_RUN_LOCK" || true
+    fi
     echo "running" >".local/$name.status"
     # shellcheck disable=SC2064 # $name is fixed now, the exit status when the trap runs
     trap "_finish_run $name \$?" EXIT

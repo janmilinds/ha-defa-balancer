@@ -79,7 +79,7 @@ script/decisions         # write (--check: verify) the decision record index (al
 script/ha-version-sync   # align the pinned Home Assistant version across config files, and mise's Python with it
 script/setup/toolchain   # install the tools mise.toml pins (--install-mise: mise itself too) — run by bootstrap
 script/setup/agent-plugins # install the haci plugins at the tag .claude/settings.json pins (--check: the 3 agents agree)
-script/haci-vendor       # copy the pinned haci skills' rules into .agents/instructions/haci.*.instructions.md (--check)
+script/haci-vendor       # copy the haci rules of the release v1 points at into .agents/instructions/ (--check)
 script/setup/github      # apply the GitHub settings and .github/rulesets/ (--dry-run first) — see REPOSITORY_SETUP.md
 script/secret-scan       # betterleaks over --staged changes (the commit hook), a --range, or --all of the history
 script/clean             # remove caches, logs, build artifacts
@@ -124,8 +124,8 @@ file and asking a human to click through the UI.
 
 Authentication is automatic: `script/develop` runs `script/setup/seed-auth`, which mints a long-lived access token
 offline into `config/.storage/dev_access_token`. `script/ha` reads that file itself, so **the token never appears in a
-command line or in output**. On a fresh environment the instance has to be onboarded in the browser once; the token
-then appears on the next `script/develop`. Every command with its options: [`references/ha-cli.md`](references/ha-cli.md).
+command line or in output**. On a config directory with no user yet it first creates the owner `dev`, password in
+`config/.storage/dev_password`, so the token is there on the first `script/develop`. Every command with its options: [`references/ha-cli.md`](references/ha-cli.md).
 
 ### When a check keeps failing
 
@@ -188,13 +188,14 @@ pin no longer satisfies Home Assistant's `requires-python`. Node is not pinned t
 
 Two bots share the updates without overlapping — a dependency raised by both would arrive twice:
 
-| What                                                                | Raised by                             | Pull request                                                                                                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub Actions, npm, dev container features, `requirements_dev.txt` | Dependabot (`.github/dependabot.yml`) | weekly, minor/patch grouped per ecosystem                                                                                                                                        |
-| `mise.toml`, the mise version in workflows and the dev container    | Renovate (`.github/renovate.json`)    | weekly, one `tooling` group                                                                                                                                                      |
-| `manifest.json` + `requirements.txt`                                | Renovate                              | one per package, a major waits for approval; `fix(deps)` only for a security advisory                                                                                            |
-| `pytest-homeassistant`                                              | Renovate                              | its own; a new release train fails `script/ha-version-sync` until `hacs.json` follows                                                                                            |
-| the agent plugin tag in the three agent settings files              | Renovate                              | one `agent plugins` pull request for all three; `script/setup/agent-plugins --check` fails on a partial bump, `script/skills-check` until `script/haci-vendor` ran on the branch |
+| What                                                                                                                        | Raised by                             | Pull request                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions, npm at the root and in any documentation site under `docs/`, dev container features, `requirements_dev.txt` | Dependabot (`.github/dependabot.yml`) | weekly, minor/patch grouped per ecosystem; the documentation site is a group of its own                                                                                                                  |
+| `mise.toml`, the mise version in workflows and the dev container                                                            | Renovate (`.github/renovate.json`)    | weekly, one `tooling` group                                                                                                                                                                              |
+| `manifest.json` + `requirements.txt`                                                                                        | Renovate                              | one per package, a major waits for approval; `fix(deps)` only for a security advisory                                                                                                                    |
+| `pytest-homeassistant`                                                                                                      | Renovate                              | its own; in the blueprint together with the minimum in `hacs.json` and the READMEs, elsewhere alone: the minimum stays the project's                                                                     |
+| the agent plugin major tag in the four agent settings files                                                                 | Renovate                              | only the next major tag, one `agent plugins` pull request for all four; `script/setup/agent-plugins --check` fails on a partial bump, `script/skills-check` until `script/haci-vendor` ran on the branch |
+| the `haci.*` rules files, as the major tag moves                                                                            | the haci Rules Update workflow        | weekly, one pull request while they trail the release the tag points at                                                                                                                                  |
 
 Renovate needs its GitHub App installed on the repository and does nothing without it: no error, no pull request.
 Dependabot has no mise ecosystem, so without the App the tool pins and the runtime requirements only move by hand;
@@ -214,7 +215,7 @@ Dependabot alerts on in the repository settings either way — Renovate reads th
 ## Bumping the Home Assistant version
 
 ```bash
-script/ha-version-sync        # keeps hacs.json, .devcontainer/.env, mise's Python and the pytest plugin aligned
+script/ha-version-sync        # the pytest plugin not below hacs.json, .devcontainer/.env on its train, mise's Python enough
 ```
 
 Then rebuild the container (or re-run `script/setup/bootstrap`), and:

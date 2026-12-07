@@ -57,16 +57,14 @@ repos:
         files: ^\.github/workflows/.*\.ya?ml$
         pass_filenames: true
 
-      # Keep HA release train in sync across all three version sources:
-      #   requirements_test.txt (pytest-homeassistant pin)
-      #   hacs.json (homeassistant minimum)
-      #   .devcontainer/.env (HA_VERSION override, if set)
-      # and the Python version mise.toml pins against HA's requires-python
+      # The pytest-homeassistant pin not below the hacs.json minimum, the minimum
+      # not below the blueprint's floor, a numeric .devcontainer/.env HA_VERSION
+      # on its train, and mise.toml's Python against HA's requires-python
       - id: ha-version-sync
         name: Home Assistant release train sync
         entry: ./script/ha-version-sync
         language: system
-        files: ^(hacs\.json|requirements_test\.txt|\.devcontainer/\.env|mise\.toml|pyproject\.toml)$
+        files: ^(hacs\.json|requirements_test\.txt|\.devcontainer/\.env|\.config/mise/conf\.d/project\.toml|mise\.toml|pyproject\.toml)$
         pass_filenames: false
 
       # Secrets in the staged changes, with the rules in .betterleaks.toml
@@ -77,10 +75,14 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # Shell script linting
+      # Shell script linting. shellcheck and shfmt come from mise, not the venv,
+      # and a hook inherits no `mise env` of its own — so outside the dev
+      # container, whose remoteEnv puts mise's shims on PATH, `mise exec` is what
+      # finds them. Without it a commit dies on "No such file or directory" while
+      # script/shell-check passes.
       - id: shellcheck
         name: shellcheck
-        entry: shellcheck -x
+        entry: bash -c 'if command -v shellcheck &>/dev/null; then shellcheck -x "$@"; exit $?; fi; if command -v mise &>/dev/null; then mise exec -- shellcheck -x "$@"; exit $?; fi; echo "⚠️  Skipping shellcheck (toolchain not ready)"; exit 0' --
         language: system
         types: [shell]
         files: ^(script/|\.devcontainer/)
@@ -89,7 +91,7 @@ repos:
       # Shell script formatting
       - id: shfmt
         name: shfmt
-        entry: shfmt -i 4 -w
+        entry: bash -c 'if command -v shfmt &>/dev/null; then shfmt -i 4 -w "$@"; exit $?; fi; if command -v mise &>/dev/null; then mise exec -- shfmt -i 4 -w "$@"; exit $?; fi; echo "⚠️  Skipping shfmt (toolchain not ready)"; exit 0' --
         language: system
         types: [shell]
         files: ^(script/|\.devcontainer/)
@@ -98,7 +100,7 @@ repos:
       # Markdown formatting with Prettier
       - id: prettier-markdown
         name: prettier (markdown)
-        entry: bash -c 'if [[ -x "./node_modules/.bin/prettier" ]]; then ./node_modules/.bin/prettier --write "$@"; exit $?; fi; echo "⚠️  Skipping prettier (npm not ready)"; exit 0' --
+        entry: bash -c 'if [[ -x "./node_modules/.bin/prettier" ]]; then source script/.lib/markdown_ignore.sh; ./node_modules/.bin/prettier "${MARKDOWN_PRETTIER_IGNORE[@]}" --write "$@"; exit $?; fi; echo "⚠️  Skipping prettier (npm not ready)"; exit 0' --
         language: system
         types: [markdown]
         pass_filenames: true
@@ -106,7 +108,7 @@ repos:
       # Markdown linting with markdownlint-cli2
       - id: markdownlint-cli2
         name: markdownlint-cli2
-        entry: bash -c 'if [[ -x "./node_modules/.bin/markdownlint-cli2" ]]; then ./node_modules/.bin/markdownlint-cli2 --fix "$@"; exit $?; fi; echo "⚠️  Skipping markdownlint-cli2 (npm not ready)"; exit 0' --
+        entry: bash -c 'if [[ -x "./node_modules/.bin/markdownlint-cli2" ]]; then source script/.lib/markdown_ignore.sh; ./node_modules/.bin/markdownlint-cli2 --fix "$@" "${MARKDOWN_LINT_IGNORE[@]}"; exit $?; fi; echo "⚠️  Skipping markdownlint-cli2 (npm not ready)"; exit 0' --
         language: system
         types: [markdown]
         pass_filenames: true

@@ -141,3 +141,9 @@ uv.lock
 # Issue templates are shipped once with the blueprint and then
 # maintained per-project. They don't need to be kept in sync.
 .github/ISSUE_TEMPLATE/
+
+# ── Added by script/prune-blueprint ──────────────────────────
+script/blueprint-workspace
+ha-blueprint.code-workspace
+.claude/settings.project.json
+.markdownignore
