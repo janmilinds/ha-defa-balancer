@@ -1,7 +1,21 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Output formatting library for consistent script styling
 # Source this file in your scripts with: source "$(dirname "$0")/../.lib/output.sh"
 # shellcheck disable=SC2034  # All variables in this library are used by sourcing scripts
+
+if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+    printf 'These scripts need bash 4.4 or newer; %s is %s.\n' "$BASH" "$BASH_VERSION" >&2
+    printf 'On macOS: brew install bash, and make sure /opt/homebrew/bin comes before /bin in PATH.\n' >&2
+    exit 1
+fi
+
+case "$(uname -s)" in
+MINGW* | MSYS* | CYGWIN*)
+    printf 'These scripts do not run natively on Windows. Open the repository in WSL2 or the dev container\n' >&2
+    printf '(docs/development/LOCAL_SETUP.md).\n' >&2
+    exit 1
+    ;;
+esac
 
 readonly RED='\033[0;31m'
 readonly GREEN='\033[0;32m'
@@ -114,14 +128,61 @@ resolve_venv_path() {
     return 1
 }
 
+ha_venv_in_container() {
+    [[ -n ${REMOTE_CONTAINERS:-} || -n ${CODESPACES:-} ]]
+}
+
+# Whether this is a local checkout: its root is .local/ha-venv-host, and .local/ha-venv links to it, as the dev
+# container links the same name to its volume. CI keeps the root itself at .local/ha-venv.
+ha_venv_is_host() {
+    ! ha_venv_in_container && [[ -z ${GITHUB_ACTIONS:-} ]]
+}
+
+ha_venv_link_host() {
+    ln -sfn ha-venv-host .local/ha-venv
+}
+
 # Print where bootstrap keeps the venv here: a named volume in the dev container, the workspace everywhere else.
 ha_venv_preferred_path() {
-    if [[ -n ${REMOTE_CONTAINERS:-} || -n ${CODESPACES:-} ]]; then
+    if ha_venv_in_container; then
         printf '%s' "$HOME/ha-venv"
     elif [[ -n ${GITHUB_ACTIONS:-} ]]; then
         printf '%s' "${GITHUB_WORKSPACE:-$PWD}/.local/ha-venv"
     else
+        # Back from the dev container, the link still points at its volume; the host's root beside it is intact.
+        if [[ -L .local/ha-venv && ! -e .local/ha-venv && -d .local/ha-venv-host ]]; then
+            ha_venv_link_host
+        fi
         printf '%s' "$PWD/.local/ha-venv"
+    fi
+}
+
+# Print the address a browser opens for Home Assistant on port $1. Never an IP address.
+ha_ui_url() {
+    if [[ -n ${CODESPACES:-} && -n ${CODESPACE_NAME:-} && -n ${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-} ]]; then
+        printf 'https://%s-%s.%s' "$CODESPACE_NAME" "$1" "$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
+    else
+        printf 'http://localhost:%s' "$1"
+    fi
+}
+
+# Print what to check when that address does not answer for port $1, or nothing on a local machine.
+ha_ui_hint() {
+    if [[ -n ${CODESPACES:-} ]]; then
+        printf 'If it does not answer, open port %s from the Ports view' "$1"
+    elif [[ -n ${SSH_CONNECTION:-} ]]; then
+        printf 'Over SSH this needs port %s forwarded, by SSH or by VS Code' "$1"
+    elif [[ -n ${REMOTE_CONTAINERS:-} ]]; then
+        # The container does not learn which host port VS Code forwards to it.
+        printf 'If it does not answer, the Ports view shows where port %s is forwarded to' "$1"
+    fi
+}
+
+log_ui_hint() {
+    local hint
+    hint="$(ha_ui_hint "$1")"
+    if [[ -n $hint ]]; then
+        log_step "$hint"
     fi
 }
 
@@ -159,6 +220,7 @@ ha_running_slot() {
 }
 
 # Print who runs this script: an agent where the agent says so in its environment, the developer otherwise.
+# show_dev_login also relies on it to withhold a password, so a new agent marker belongs here.
 ha_actor() {
     if [[ -n ${AI_AGENT:-} ]]; then
         printf 'agent (%s)' "${AI_AGENT%%_*}"
@@ -167,6 +229,15 @@ ha_actor() {
     else
         printf 'developer'
     fi
+}
+
+# Show the UI login of the account seed-auth created in config directory $1, not into captured output (preview
+# servers, CI, pipes) and, best effort, not to an agent: agents are denied the password file.
+show_dev_login() {
+    local storage="$1/.storage" user
+    [[ -t 1 && $(ha_actor) == developer && -s $storage/dev_password ]] || return 0
+    user="$(jq -er '.data.users[0].username | select(length > 0)' "$storage/auth_provider.homeassistant" 2>/dev/null)" || return 0
+    log_info "UI login as first created: ${user} / $(<"$storage/dev_password")"
 }
 
 # Print the config directory of the active Home Assistant environment, relative to the repository root:
@@ -242,17 +313,40 @@ run_hook() {
 }
 
 # Print how the last run of a script that calls track_run went: running, done, failed or nothing. A run whose process
-# is gone without recording an end counts as failed.
+# is gone without recording an end counts as failed — or as nothing when it began before this machine booted.
 run_state() {
-    local state pid
+    local state
     state="$(cat ".local/$1.status" 2>/dev/null || true)"
     if [[ $state == "running" ]]; then
-        pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
-        if [[ -z $pid ]] || ! kill -0 "$pid" 2>/dev/null; then
+        if ! _run_alive "$1"; then
             state="failed"
+            # A cloud session starts from a snapshot that can hold the status of a run the snapshot interrupted.
+            if _written_before_boot ".local/$1.status"; then
+                state=""
+            fi
         fi
     fi
     printf '%s' "$state"
+}
+
+# Whether the run track_run recorded still has its process. The lock track_run holds answers across PID namespaces,
+# which a cloud session's hooks may be in; without flock (macOS) or a lock file, the PID does.
+_run_alive() {
+    if command -v flock >/dev/null 2>&1 && [[ -f ".local/$1.lock" ]]; then
+        ! flock -n ".local/$1.lock" true 2>/dev/null
+        return
+    fi
+    local pid
+    pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
+    [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# Whether a file was last written before this machine booted; false where the boot time is unknown (macOS).
+_written_before_boot() {
+    local booted written
+    booted="$(awk '/^btime / { print $2 }' /proc/stat 2>/dev/null)" || return 1
+    written="$(stat -c %Y "$1" 2>/dev/null)" || return 1
+    [[ -n $booted && -n $written ]] && ((written < booted))
 }
 
 # Record this script's run in .local/<name>.status and .local/<name>.pid, and its outcome when it exits. With
@@ -264,6 +358,11 @@ track_run() {
     fi
     mkdir -p .local
     echo "$$" >".local/$name.pid"
+    if command -v flock >/dev/null 2>&1; then
+        # Held until this script and every process it started have exited; see _run_alive.
+        exec {_TRACK_RUN_LOCK}>".local/$name.lock"
+        flock -n "$_TRACK_RUN_LOCK" || true
+    fi
     echo "running" >".local/$name.status"
     # shellcheck disable=SC2064 # $name is fixed now, the exit status when the trap runs
     trap "_finish_run $name \$?" EXIT
