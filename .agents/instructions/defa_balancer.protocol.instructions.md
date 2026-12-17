@@ -26,11 +26,12 @@ Source: docs/development/decisions/20261217-bluetooth-instead-of-the-receiver-sl
 ## How the device behaves
 
 - The Balancer multicasts 54-byte packets to `234.222.250.1:57082` from source port 4568, about two a second.
-- A charger discovers it over mDNS (`_defa-balancer._tcp`, SRV port 57085), registers over TCP 57085 and renews
-  every ~61 s with the packets it received in between. While those renewals arrive the Balancer unicasts to the
-  charger and **stops multicasting**; multicast returns 120 s after the last one. This is the cause of every entity
-  going unavailable when a charger comes online, and nothing is logged, because the parser drops anything that is
-  not 54 bytes.
+- A charger running firmware **4.14.x or newer** discovers it over mDNS (`_defa-balancer._tcp`, SRV port 57085),
+  registers over TCP 57085 and renews every ~61 s with the packets it received in between. While those renewals
+  arrive the Balancer unicasts to the charger and **stops multicasting**; multicast returns 120 s after the last
+  one. This is the cause of every entity going unavailable when a charger comes online, and nothing is logged,
+  because the parser drops anything that is not 54 bytes. The version boundary comes from the maintainer's own
+  charger and was not measured — treat 4.14.x as "the first version known to do this", not a tested threshold.
 - Bluetooth is independent of all of that and keeps working while a charger holds the network slot.
 
 ## The Bluetooth route

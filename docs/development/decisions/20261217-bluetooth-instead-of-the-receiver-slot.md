@@ -9,7 +9,9 @@ rule: .agents/instructions/defa_balancer.protocol.instructions.md
 ## Context
 
 The integration was built against a Balancer that multicasts its 54-byte measurement packets to
-`234.222.250.1:57082`, where anything on the network can listen. Newer charger firmware does not rely on that.
+`234.222.250.1:57082`, where anything on the network can listen. Newer charger firmware does not rely on that —
+the maintainer reports the behaviour from charger firmware **4.14.x** onward, on their own charger; the exact
+version where it starts was not measured, and the Balancer's own firmware (4.0.0) did not change.
 The charger finds the Balancer over mDNS (`_defa-balancer._tcp`), registers over TCP 57085 with a NUL-terminated
 `{"serial","ip","port","rxCount"}` and renews every ~61 s. The Balancer then unicasts the identical packets to that
 receiver and stops multicasting; multicast returns 120 s after the last renewal. Every entity goes unavailable, and
