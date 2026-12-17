@@ -1,4 +1,4 @@
-# DEFA Balancer
+# DEFA Balancer Home Assistant
 
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
@@ -10,6 +10,15 @@
 Monitor real-time phase currents and estimated power from your [DEFA Balancer](https://www.defa.com/) load management unit directly in Home Assistant.
 
 The DEFA Balancer is a load management module designed for EV charging installations. It continuously broadcasts electrical measurements over the local network, and this integration picks them up automatically — no cloud, no account, no polling.
+
+> [!IMPORTANT]
+> **Readings stop when a charger with firmware 4.14.x or newer is online.**
+>
+> From that firmware version, the charger asks the Balancer to send measurements to the charger alone, and the Balancer stops broadcasting them on the network. Every sensor then shows as unavailable for as long as the charger is connected, and they come back a couple of minutes after it goes offline.
+>
+> The Balancer serves one receiver at a time, and that receiver has to be the charger — it is what keeps your main fuse from being overloaded while a car charges. This integration will not take that away.
+>
+> The Balancer also reports the same currents over Bluetooth, on a separate connection that works while the charger is using the network one. Reading it that way is under consideration for a future release. For now, there is no way to see the readings while a charger of this firmware version is online.
 
 ## Features
 
@@ -71,6 +80,7 @@ For more details on setup, configuration, and troubleshooting, see the [getting 
 If no device is found during setup, check the following:
 
 - Balancer is powered on and connected to the network
+- No charger with firmware 4.14.x or newer is connected to the Balancer — see the note at the top of this page. Disconnect the charger from the network and try again a couple of minutes later
 - Home Assistant is on the same subnet/VLAN as the Balancer, or the Balancer's multicast traffic is forwarded to it
 - Your router or switch allows multicast traffic (check your router configuration)
 
