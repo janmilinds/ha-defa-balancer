@@ -7,9 +7,10 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                            | Decision                                                         | Rule                                                        |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
-| [20261126-power-sensors-stay-estimates](20261126-power-sensors-stay-estimates.md) | Keep the power sensors as watt estimates calculated from current | `.agents/instructions/defa_balancer.sensor.instructions.md` |
+| Record                                                                                                | Decision                                                               | Rule                                                          |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [20261217-bluetooth-instead-of-the-receiver-slot](20261217-bluetooth-instead-of-the-receiver-slot.md) | Read the Balancer over Bluetooth, never take its network receiver slot | `.agents/instructions/defa_balancer.protocol.instructions.md` |
+| [20261126-power-sensors-stay-estimates](20261126-power-sensors-stay-estimates.md)                     | Keep the power sensors as watt estimates calculated from current       | `.agents/instructions/defa_balancer.sensor.instructions.md`   |
 
 ## History
 
