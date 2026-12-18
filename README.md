@@ -15,13 +15,13 @@ Monitor real-time phase currents and estimated power from your [DEFA Balancer](h
 The DEFA Balancer is a load management module designed for EV charging installations. It continuously broadcasts electrical measurements over the local network and reports them over Bluetooth, and this integration picks them up automatically — no cloud, no account, no polling.
 
 > [!IMPORTANT]
-> **With a charger on firmware 4.14.x or newer, connect over Bluetooth.**
+> **With a charging station on firmware 4.14.x or newer, connect over Bluetooth.**
 >
-> From that firmware version, the charger asks the Balancer to send measurements to the charger alone, and the Balancer stops broadcasting them on the network. Readings over the network stop for as long as the charger is online.
+> From that firmware version, the charging station asks the Balancer to send measurements to the charging station alone, and the Balancer stops broadcasting them on the network. Readings over the network stop for as long as the charging station is online.
 >
-> The Balancer serves one network receiver at a time, and that receiver has to be the charger — it is what keeps your main fuse from being overloaded while a car charges. This integration will not take that away.
+> The Balancer serves one network receiver at a time, and that receiver has to be the charging station — it is what keeps your main fuse from being overloaded while a car charges. This integration will not take that away.
 >
-> The Balancer also reports the same currents over Bluetooth, on a separate connection that keeps working while the charger uses the network one. Choose **Connect over Bluetooth** when the network scan finds nothing, or move a Balancer you already set up with **Reconfigure**. See [Bluetooth connection](docs/user/CONFIGURATION.md#bluetooth-connection).
+> The Balancer also reports the same currents over Bluetooth, on a separate connection that keeps working while the charging station uses the network one. Choose **Connect over Bluetooth** when the network scan finds nothing, or move a Balancer you already set up with **Reconfigure**. See [Bluetooth connection](docs/user/CONFIGURATION.md#bluetooth-connection).
 
 ## Features
 
@@ -86,7 +86,7 @@ For more details on setup, configuration, and troubleshooting, see the [getting 
 If no device is found during setup, check the following:
 
 - Balancer is powered on and connected to the network
-- No charger with firmware 4.14.x or newer is connected to the Balancer — see the note at the top of this page. If one is, choose **Connect over Bluetooth** instead
+- No charging station with firmware 4.14.x or newer is connected to the Balancer — see the note at the top of this page. If one is, choose **Connect over Bluetooth** instead
 - Home Assistant is on the same subnet/VLAN as the Balancer, or the Balancer's multicast traffic is forwarded to it
 - Your router or switch allows multicast traffic (check your router configuration)
 

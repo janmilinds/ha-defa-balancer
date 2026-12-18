@@ -14,7 +14,7 @@ The DEFA Balancer uses automatic network discovery. When you add the integration
 
 If the Balancer is on a different network than Home Assistant and its packets reach Home Assistant through a relay, choose **Balancer on another network** when the scan finds nothing. See [Balancer behind a relay](#balancer-behind-a-relay).
 
-If a charger with firmware 4.14.x or newer is online, the scan finds nothing, because the charger takes the Balancer's network data. Choose **Connect over Bluetooth** instead. See [Bluetooth connection](#bluetooth-connection).
+If a charging station with firmware 4.14.x or newer is online, the scan finds nothing, because the charging station takes the Balancer's network data. Choose **Connect over Bluetooth** instead. See [Bluetooth connection](#bluetooth-connection).
 
 ## Supported Devices
 
@@ -85,7 +85,7 @@ Home Assistant listens again and saves the change only if it hears the same Bala
 
 ## Bluetooth connection
 
-The Balancer also reports its currents over Bluetooth. Use it when a charger with firmware 4.14.x or newer is online: the charger then takes the Balancer's network data, and nothing reaches Home Assistant over the network. The Bluetooth connection keeps working while the charger uses the network.
+The Balancer also reports its currents over Bluetooth. Use it when a charging station with firmware 4.14.x or newer is online: the charging station then takes the Balancer's network data, and nothing reaches Home Assistant over the network. The Bluetooth connection keeps working while the charging station uses the network.
 
 You need:
 
@@ -246,10 +246,10 @@ If sensors show "unavailable" after 15 seconds without updates (or stay "unknown
 ## Known Limitations
 
 - **Power is estimated, not measured:** The Balancer measures current only, so the power sensors show current × phase voltage — apparent power. With heat pumps, compressors or electronics running, the reading can be up to about 40 % above the active power your electricity meter measures. This is a deliberate trade-off and the sensors will stay as they are; see [Power calculation](#power-calculation).
-- **Multicast, a relay, or Bluetooth:** Over the network, the device communicates via multicast UDP. If Home Assistant cannot receive multicast traffic, for example on another VLAN or behind a VPN, it needs a relay that sends the packets on to it; see [Balancer behind a relay](#balancer-behind-a-relay). When a charger with firmware 4.14.x or newer takes the network data, the only way left is Bluetooth; see [Bluetooth connection](#bluetooth-connection).
+- **Multicast, a relay, or Bluetooth:** Over the network, the device communicates via multicast UDP. If Home Assistant cannot receive multicast traffic, for example on another VLAN or behind a VPN, it needs a relay that sends the packets on to it; see [Balancer behind a relay](#balancer-behind-a-relay). When a charging station with firmware 4.14.x or newer takes the network data, the only way left is Bluetooth; see [Bluetooth connection](#bluetooth-connection).
 - **One Bluetooth connection:** Over Bluetooth, Home Assistant holds the Balancer's only connection, so the DEFA Power Setup app cannot connect while the integration runs.
 - **IPv4 only:** IPv6 multicast is not supported.
-- **No device control:** The integration is read-only — it monitors current and power but cannot control the Balancer or connected chargers.
+- **No device control:** The integration is read-only — it monitors current and power but cannot control the Balancer or connected charging stations.
 - **Single network interface:** The listener joins the multicast group on the interface the operating system picks by default (`0.0.0.0`). On hosts with several network interfaces, it may listen on a different interface than the one the device is on.
 - **No energy dashboard support:** Sensors report instantaneous power (W), not energy (kWh). A Riemann integration helper can be used to create energy sensors.
 - **Fixed multicast address:** The multicast group and port are determined by the device firmware and cannot be changed.

@@ -51,7 +51,7 @@ If no device is found, check:
 - Home Assistant is on the same subnet/VLAN
 - Your router/switch allows multicast traffic
 
-A menu then offers to search the network again, to set up a Balancer on another network through a relay, or to **Connect over Bluetooth**. Connect over Bluetooth when a charger with firmware 4.14.x or newer is online, because the charger takes the Balancer's network data. Home Assistant lists the Balancers it finds within range; compare the serial number with the one on your Balancer's label before you select it. See [Bluetooth connection](CONFIGURATION.md#bluetooth-connection).
+A menu then offers to search the network again, to set up a Balancer on another network through a relay, or to **Connect over Bluetooth**. Connect over Bluetooth when a charging station with firmware 4.14.x or newer is online, because the charging station takes the Balancer's network data. Home Assistant lists the Balancers it finds within range; compare the serial number with the one on your Balancer's label before you select it. See [Bluetooth connection](CONFIGURATION.md#bluetooth-connection).
 
 ### Step 2: Configuration
 
@@ -196,7 +196,7 @@ If the integration doesn't find your Balancer during the 10-second scan:
 3. Check if multicast traffic is allowed on your router
 4. Power-cycle the DEFA Balancer by turning it off and on again
 5. Try again — the integration will re-scan
-6. If a charger with firmware 4.14.x or newer is online, choose **Connect over Bluetooth** instead
+6. If a charging station with firmware 4.14.x or newer is online, choose **Connect over Bluetooth** instead
 
 ### Sensors Show "Unavailable"
 
