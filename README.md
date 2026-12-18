@@ -42,6 +42,8 @@ The DEFA Balancer is a load management module designed for EV charging installat
 | L3 Power    | W    | Phase 3 power, estimated                   |
 | Total Power | W    | Combined estimated power across all phases |
 
+A diagnostic **Connection** sensor shows how the Balancer is connected: over the local network, through a relay, or over Bluetooth.
+
 The Balancer measures current only. The power sensors are calculated as current × phase voltage, which gives apparent power rather than the active power your electricity meter measures — close for heaters and EV charging, up to about 40 % too high for heat pumps and electronics. They are good for following load and fuse headroom, not as an energy meter. Details: [power calculation](docs/user/CONFIGURATION.md#power-calculation).
 
 ## Requirements

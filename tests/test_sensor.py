@@ -145,8 +145,8 @@ def test_entity_device_info_firmware_none_when_coordinator_data_none() -> None:
 
 @pytest.mark.unit
 def test_diagnostic_entity_descriptions_count() -> None:
-    """Test there are 2 diagnostic entity descriptions."""
-    assert len(DIAGNOSTIC_ENTITY_DESCRIPTIONS) == 2
+    """Firmware, packet count and connection are the diagnostic sensors every route has."""
+    assert [desc.key for desc in DIAGNOSTIC_ENTITY_DESCRIPTIONS] == ["firmware", "packet_count", "connection"]
 
 
 @pytest.mark.unit
@@ -157,10 +157,13 @@ def test_diagnostic_entity_descriptions_are_diagnostic_category() -> None:
 
 
 @pytest.mark.unit
-def test_diagnostic_entity_descriptions_disabled_by_default() -> None:
-    """Test diagnostic descriptions are disabled by default."""
-    for desc in DIAGNOSTIC_ENTITY_DESCRIPTIONS:
-        assert desc.entity_registry_enabled_default is False
+def test_diagnostic_entity_descriptions_enabled_by_default() -> None:
+    """Firmware and packet count are disabled by default; the connection is shown."""
+    assert {desc.key: desc.entity_registry_enabled_default for desc in DIAGNOSTIC_ENTITY_DESCRIPTIONS} == {
+        "firmware": False,
+        "packet_count": False,
+        "connection": True,
+    }
 
 
 @pytest.mark.unit

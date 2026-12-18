@@ -1,14 +1,19 @@
 """DataUpdateCoordinator for DEFA Balancer multicast data."""
 
+from collections.abc import Mapping
 from datetime import timedelta
 from logging import Logger
 from time import monotonic
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from custom_components.defa_balancer.const import (
     CONF_BLUETOOTH_ADDRESS,
     CONF_PHASE_VOLTAGE,
     CONF_RELAY_SOURCE,
+    CONNECTION_BLUETOOTH,
+    CONNECTION_MULTICAST,
+    CONNECTION_RELAY,
+    DATA_CONNECTION,
     DATA_FIRMWARE,
     DATA_L1,
     DATA_L1_POWER,
@@ -32,6 +37,15 @@ from .listeners import BalancerListener
 
 if TYPE_CHECKING:
     from custom_components.defa_balancer.data import DEFABalancerConfigEntry
+
+
+def connection_type(data: Mapping[str, Any]) -> str:
+    """Return how the Balancer of an entry with *data* is read: bluetooth, relay or multicast."""
+    if data.get(CONF_BLUETOOTH_ADDRESS):
+        return CONNECTION_BLUETOOTH
+    if data.get(CONF_RELAY_SOURCE):
+        return CONNECTION_RELAY
+    return CONNECTION_MULTICAST
 
 
 def device_unreachable_issue_id(entry_id: str) -> str:
@@ -164,4 +178,5 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
             DATA_TOTAL_POWER: round(l1_power + l2_power + l3_power, 1),
             DATA_FIRMWARE: packets[-1].firmware,
             DATA_PACKET_COUNT: packet_count,
+            DATA_CONNECTION: connection_type(self.config_entry.data),
         }

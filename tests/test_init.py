@@ -313,12 +313,11 @@ async def test_e2e_setup_entry_creates_sensor_entities(
 
     registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 9
+    assert len(entities) == 10
 
-    # Only enabled entities (7 measurement sensors) should have states.
-    # Diagnostic entities (firmware, packet_count) are disabled by default.
+    # The 7 measurement sensors and the connection sensor are enabled; firmware and packet count are not.
     enabled_entities = [e for e in entities if e.disabled_by is None]
-    assert len(enabled_entities) == 7
+    assert len(enabled_entities) == 8
     for entity in enabled_entities:
         assert hass.states.get(entity.entity_id) is not None
 

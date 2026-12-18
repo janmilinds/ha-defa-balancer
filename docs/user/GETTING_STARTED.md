@@ -82,6 +82,8 @@ After successful setup, the integration creates:
 | L3 Power    | W    | Phase 3 power, estimated         |
 | Total Power | W    | Combined power across all phases |
 
+The diagnostic **Connection** sensor shows how the Balancer is connected: over the local network, through a relay, or over Bluetooth.
+
 The power sensors are current × phase voltage, an estimate rather than a measurement — see [power calculation](CONFIGURATION.md#power-calculation).
 
 ## First Steps
