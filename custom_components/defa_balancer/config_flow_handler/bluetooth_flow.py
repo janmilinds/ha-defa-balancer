@@ -1,7 +1,7 @@
 """The Bluetooth steps of the DEFA Balancer config flow: setting up a Balancer, and moving an entry onto Bluetooth."""
 
 import asyncio
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Callable, Coroutine
 from typing import Any
 
 import probatio
@@ -10,13 +10,12 @@ from custom_components.defa_balancer.const import (
     CONF_BLUETOOTH_ADDRESS,
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
-    CONF_RELAY_SOURCE,
+    CONF_ROUTE_KEYS,
     CONF_SERIAL,
     CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
     DEFAULT_MULTICAST_PORT,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
-    DOMAIN,
     LOGGER,
 )
 from homeassistant import config_entries
@@ -26,7 +25,6 @@ from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, Sel
 from .validators import (
     BluetoothBalancer,
     BluetoothProbeResult,
-    BluetoothScanResult,
     async_probe_bluetooth,
     async_scan_bluetooth,
     async_verify_bluetooth,
@@ -57,9 +55,9 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         """Return True when Home Assistant has a Bluetooth adapter or proxy that can connect to devices."""
         return "bluetooth" in self.hass.config.components and bluetooth.async_scanner_count(self.hass) > 0
 
-    def _with_bluetooth(self, *options: str) -> list[str]:
-        """Return the menu *options*, with the Bluetooth scan added when Bluetooth can be used."""
-        return [*options, "bluetooth_scan"] if self._bluetooth_available() else list(options)
+    def _with_bluetooth(self, *options: str, option: str = "bluetooth_scan") -> list[str]:
+        """Return the menu *options*, with the Bluetooth *option* added when Bluetooth can be used."""
+        return [*options, option] if self._bluetooth_available() else list(options)
 
     def _cancel_bluetooth_task(self) -> None:
         if self._bluetooth_task is not None and not self._bluetooth_task.done():
@@ -71,14 +69,8 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Look for Balancers over Bluetooth and read their serials."""
-        if self._bluetooth_task is None and not self._bluetooth_available():
-            return self.async_abort(reason="bluetooth_unavailable")
         return await self._async_bluetooth_progress(
-            "bluetooth_scan",
-            "bluetooth_scanning",
-            lambda: async_scan_bluetooth(self.hass),
-            "bluetooth_scan_finish",
-            self.async_step_bluetooth_scan_finish,
+            "bluetooth_scan", "bluetooth_scanning", lambda: async_scan_bluetooth(self.hass), "bluetooth_scan_finish"
         )
 
     async def async_step_bluetooth_scan_finish(
@@ -86,11 +78,11 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Offer the Balancers not yet configured, or say why none was found."""
-        outcome = self._bluetooth_outcome
-        if not isinstance(outcome, BluetoothScanResult) or not outcome.found:
+        found = self._bluetooth_outcome if isinstance(self._bluetooth_outcome, list) else []
+        if not found:
             return await self.async_step_bluetooth_failed()
-        configured = {entry.unique_id for entry in self.hass.config_entries.async_entries(DOMAIN)}
-        self._bluetooth_found = [balancer for balancer in outcome.found if balancer.serial not in configured]
+        configured = self._async_current_ids()
+        self._bluetooth_found = [balancer for balancer in found if balancer.serial not in configured]
         if not self._bluetooth_found:
             return await self.async_step_already_configured()
         return await self.async_step_bluetooth_select()
@@ -136,7 +128,6 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
             "bluetooth_probing",
             lambda: async_verify_bluetooth(self.hass, selected),
             "bluetooth_finish",
-            self.async_step_bluetooth_finish,
             {"serial": selected.serial},
         )
 
@@ -165,15 +156,12 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Find the same Balancer over Bluetooth and wait for its measurements."""
-        if self._bluetooth_task is None and not self._bluetooth_available():
-            return self.async_abort(reason="bluetooth_unavailable")
         serial = self._get_reconfigure_entry().unique_id or ""
         return await self._async_bluetooth_progress(
             "reconfigure_bluetooth",
             "bluetooth_probing",
             lambda: async_probe_bluetooth(self.hass, serial),
             "reconfigure_bluetooth_finish",
-            self.async_step_reconfigure_bluetooth_finish,
             {"serial": serial},
         )
 
@@ -186,9 +174,7 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         result = self._bluetooth_outcome if isinstance(self._bluetooth_outcome, BluetoothProbeResult) else _FAILED
         if result.address is None:
             return self._async_abort_bluetooth(result, entry.unique_id or "")
-        data = {
-            key: value for key, value in entry.data.items() if key not in (CONF_RELAY_SOURCE, CONF_BLUETOOTH_ADDRESS)
-        }
+        data = {key: value for key, value in entry.data.items() if key not in CONF_ROUTE_KEYS}
         data[CONF_BLUETOOTH_ADDRESS] = result.address
         return self.async_update_reload_and_abort(entry, data=data)
 
@@ -207,18 +193,19 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         progress_action: str,
         start: Callable[[], Coroutine[Any, Any, object]],
         next_step_id: str,
-        next_step: Callable[[], Awaitable[config_entries.ConfigFlowResult]],
         placeholders: dict[str, str] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Run *start* as the flow's Bluetooth task, showing progress until it ends, then go on to *next_step*.
+        """Run *start* as the flow's Bluetooth task, showing progress until it ends, then go on to *next_step_id*.
 
-        A task that is already done when it starts skips the progress screen, which only a task still running may
-        show.
+        Without an adapter or proxy that can connect, the flow aborts before starting. A task that is already done
+        when it starts skips the progress screen, which only a task still running may show.
         """
-        started_now = self._bluetooth_task is None
-        if self._bluetooth_task is None:
-            self._bluetooth_task = self.hass.async_create_task(start())
         task = self._bluetooth_task
+        started_now = task is None
+        if task is None:
+            if not self._bluetooth_available():
+                return self.async_abort(reason="bluetooth_unavailable")
+            task = self._bluetooth_task = self.hass.async_create_task(start())
         if not task.done():
             return self.async_show_progress(
                 step_id=step_id,
@@ -233,5 +220,8 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
             LOGGER.exception("Unexpected error in the Bluetooth step %s", step_id)
             self._bluetooth_outcome = None
         if started_now:
+            next_step: Callable[[], Coroutine[Any, Any, config_entries.ConfigFlowResult]] = getattr(
+                self, f"async_step_{next_step_id}"
+            )
             return await next_step()
         return self.async_show_progress_done(next_step_id=next_step_id)

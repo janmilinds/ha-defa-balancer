@@ -1,7 +1,7 @@
 """Find Balancers over Bluetooth, tell them apart by serial, and check that their measurements arrive."""
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from custom_components.defa_balancer.api import (
@@ -47,14 +47,6 @@ class BluetoothBalancer:
     serial: str
 
 
-@dataclass(frozen=True, slots=True)
-class BluetoothScanResult:
-    """The Balancers that could be identified, and the reason when none could."""
-
-    found: list[BluetoothBalancer] = field(default_factory=list)
-    error: str | None = None
-
-
 async def async_probe_bluetooth(hass: HomeAssistant, expected_serial: str) -> BluetoothProbeResult:
     """Connect to the advertising Balancers until one reports *expected_serial*.
 
@@ -84,18 +76,13 @@ async def async_probe_bluetooth(hass: HomeAssistant, expected_serial: str) -> Bl
     return _worst(failures)
 
 
-async def async_scan_bluetooth(hass: HomeAssistant) -> BluetoothScanResult:
+async def async_scan_bluetooth(hass: HomeAssistant) -> list[BluetoothBalancer]:
     """Return every advertising Balancer whose serial can be found, without writing to any of them.
 
     A Balancer whose name carries its serial is listed without connecting; the others are connected to and read.
     """
-    infos = sorted(_advertising_balancers(hass), key=lambda info: -info.rssi)
-    if not infos:
-        return BluetoothScanResult(error="no_bluetooth_device")
-
     found: dict[str, BluetoothBalancer] = {}
-    failures: list[BluetoothProbeResult] = []
-    for info in infos:
+    for info in sorted(_advertising_balancers(hass), key=lambda info: -info.rssi):
         serial = advertised_serial(info.name)
         if serial is None:
             client = DEFABalancerBluetoothClient(info.device)
@@ -103,18 +90,13 @@ async def async_scan_bluetooth(hass: HomeAssistant) -> BluetoothScanResult:
                 await client.connect(max_attempts=_PROBE_CONNECT_ATTEMPTS)
                 serial, _raw = await _async_read_serial(hass, client, info.address)
             except DEFABalancerApiClientCommunicationError as err:
-                failures.append(_failure(info.address, err))
+                _failure(info.address, err)
                 continue
             finally:
                 await client.disconnect()
-        if serial is None:
-            failures.append(BluetoothProbeResult(error="cannot_connect_bluetooth"))
-            continue
-        found.setdefault(serial, BluetoothBalancer(info.address, serial))
-
-    if found:
-        return BluetoothScanResult(found=list(found.values()))
-    return BluetoothScanResult(error=_worst(failures).error)
+        if serial is not None:
+            found.setdefault(serial, BluetoothBalancer(info.address, serial))
+    return list(found.values())
 
 
 async def async_verify_bluetooth(hass: HomeAssistant, balancer: BluetoothBalancer) -> BluetoothProbeResult:
@@ -152,22 +134,16 @@ async def _async_read_serial(
 ) -> tuple[str | None, bytes]:
     """Return the serial of a connected Balancer, and the raw serial number characteristic.
 
-    The name `DEFA-Balancer-<serial>` is the known form, so it is preferred: from Generic Access where the Bluetooth
-    stack exposes it, else as Home Assistant learned it on connecting. The serial number characteristic is the last
-    resort.
+    A name `DEFA-Balancer-<serial>` that Home Assistant learned on an earlier connection is preferred; otherwise the
+    serial number characteristic, which every Balancer serves, decides.
     """
     raw = await client.read_serial()
-    gatt_name = await client.read_device_name()
     info = bluetooth.async_last_service_info(hass, address, connectable=False)
     known_name = info.name if info is not None else None
     LOGGER.debug(
-        "Bluetooth device %s: device name %r, known as %r, serial number characteristic %r",
-        address,
-        gatt_name,
-        known_name,
-        decode_text(raw),
+        "Bluetooth device %s: known as %r, serial number characteristic %r", address, known_name, decode_text(raw)
     )
-    return advertised_serial(gatt_name) or advertised_serial(known_name) or parse_serial(raw), raw
+    return advertised_serial(known_name) or parse_serial(raw), raw
 
 
 async def _async_verify_device(hass: HomeAssistant, device: BLEDevice, expected_serial: str) -> BluetoothProbeResult:

@@ -23,6 +23,7 @@ CONF_SERIAL = "serial"
 CONF_UPDATE_INTERVAL = "update_interval"
 CONF_RELAY_SOURCE = "relay_source"
 CONF_BLUETOOTH_ADDRESS = "bluetooth_address"
+CONF_ROUTE_KEYS = (CONF_RELAY_SOURCE, CONF_BLUETOOTH_ADDRESS)
 
 DATA_L1 = "l1"
 DATA_L2 = "l2"

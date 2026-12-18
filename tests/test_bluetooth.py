@@ -4,8 +4,9 @@ import asyncio
 from collections.abc import Callable, Generator
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
+from bleak.exc import BleakError
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -29,7 +30,6 @@ from custom_components.defa_balancer.api.bluetooth import (
 from custom_components.defa_balancer.config_flow_handler.validators import (
     BluetoothBalancer,
     BluetoothProbeResult,
-    BluetoothScanResult,
     async_probe_bluetooth,
     async_scan_bluetooth,
 )
@@ -73,7 +73,6 @@ class _FakeClient:
         notifications: int = 2,
         connect_error: bool = False,
         services_error: bool = False,
-        device_name: str | None = None,
     ) -> None:
         self.device = device
         self.on_disconnect = on_disconnect
@@ -81,7 +80,6 @@ class _FakeClient:
         self.notifications = notifications
         self.connect_error = connect_error
         self.services_error = services_error
-        self.device_name = device_name
         self.connected = False
         self.started = False
         self.disconnected = False
@@ -96,9 +94,6 @@ class _FakeClient:
 
     async def read_serial(self) -> bytes:
         return _serial_value(self.serial)
-
-    async def read_device_name(self) -> str | None:
-        return self.device_name
 
     async def read_firmware(self) -> str:
         return FAKE_FIRMWARE
@@ -197,6 +192,21 @@ async def test_client_reconnects_without_cache_when_the_first_discovery_is_incom
 
 
 @pytest.mark.unit
+async def test_client_treats_undiscovered_services_as_incomplete() -> None:
+    """A connection whose service discovery never ran is reconnected like an incomplete one, not raised through."""
+    undiscovered, complete = _bleak_client(has_measurement=False), _bleak_client(has_measurement=True)
+    type(undiscovered).services = PropertyMock(side_effect=BleakError("Service Discovery has not been performed yet"))
+    device = SimpleNamespace(address=FAKE_ADDRESS, name="DEFA-Balancer")
+    connect = AsyncMock(side_effect=[undiscovered, complete])
+    with patch(f"{_API}.establish_connection", connect), patch(f"{_API}.SERVICE_DISCOVERY_SETTLE_SECONDS", 0):
+        client = DEFABalancerBluetoothClient(device)  # type: ignore[arg-type] - a stand-in BLEDevice
+        await client.connect()
+
+    undiscovered.disconnect.assert_awaited_once()
+    assert client.is_connected
+
+
+@pytest.mark.unit
 async def test_client_gives_up_when_the_measurement_characteristic_stays_missing() -> None:
     """Three incomplete discoveries raise the services error."""
     device = SimpleNamespace(address=FAKE_ADDRESS, name="DEFA-Balancer")
@@ -210,10 +220,45 @@ async def test_client_gives_up_when_the_measurement_characteristic_stays_missing
 
 
 @pytest.mark.unit
+async def test_client_ignores_the_disconnect_of_a_discarded_discovery_connection() -> None:
+    """Closing an incomplete discovery's connection is not reported as losing the connection that replaced it."""
+    incomplete, complete = _bleak_client(has_measurement=False), _bleak_client(has_measurement=True)
+    device = SimpleNamespace(address=FAKE_ADDRESS, name="DEFA-Balancer")
+    disconnects: list[None] = []
+    connect = AsyncMock(side_effect=[incomplete, complete])
+    with patch(f"{_API}.establish_connection", connect), patch(f"{_API}.SERVICE_DISCOVERY_SETTLE_SECONDS", 0):
+        client = DEFABalancerBluetoothClient(device, on_disconnect=lambda: disconnects.append(None))  # type: ignore[arg-type] - a stand-in BLEDevice
+        await client.connect()
+
+    callback = connect.await_args_list[0].kwargs["disconnected_callback"]
+    callback(incomplete)
+    assert disconnects == []
+    callback(complete)
+    assert disconnects == [None]
+
+
+@pytest.mark.unit
+async def test_client_closes_the_discovery_connection_when_cancelled() -> None:
+    """Cancelling while an incomplete discovery's connection is held still closes it."""
+    incomplete = _bleak_client(has_measurement=False)
+    device = SimpleNamespace(address=FAKE_ADDRESS, name="DEFA-Balancer")
+    with patch(f"{_API}.establish_connection", AsyncMock(return_value=incomplete)):
+        task = asyncio.create_task(DEFABalancerBluetoothClient(device).connect())  # type: ignore[arg-type] - a stand-in BLEDevice
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    incomplete.disconnect.assert_awaited_once()
+
+
+@pytest.mark.unit
 def test_advertised_serial() -> None:
     """The serial is read from the long name Home Assistant learns after a connection."""
     assert advertised_serial("DEFA-Balancer-3540571A0") == "3540571A0"
     assert advertised_serial("DEFA-Balancer-3540571A0\x00") == "3540571A0"
+    assert advertised_serial("DEFA-Balancer-L43540571A0") == "3540571A0"
+    assert advertised_serial("DEFA-Balancer-123") is None
     assert advertised_serial("DEFA-Balancer") is None
     assert advertised_serial("DEFA-Balancer\x00") is None
     assert advertised_serial(None) is None
@@ -435,6 +480,22 @@ async def test_bluetooth_is_offered_only_where_it_can_connect(
 
 
 @pytest.mark.unit
+async def test_reconfigure_does_not_offer_bluetooth_to_an_entry_already_on_it(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """The entry's own connection holds the Balancer, so probing it again over Bluetooth could only fail."""
+    hass.config.components.add("bluetooth")
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={CONF_SERIAL: FAKE_SERIAL, CONF_BLUETOOTH_ADDRESS: FAKE_ADDRESS}, unique_id=FAKE_SERIAL
+    )
+    entry.add_to_hass(hass)
+
+    result = await entry.start_reconfigure_flow(hass)
+
+    assert result["menu_options"] == ["reconfigure_local", "reconfigure_relay"]
+
+
+@pytest.mark.unit
 async def test_reconfigure_local_drops_the_bluetooth_address(
     hass: HomeAssistant, enable_custom_integrations: None
 ) -> None:
@@ -571,9 +632,10 @@ async def test_scan_lists_named_balancers_without_connecting_and_reads_the_other
     ):
         result = await async_scan_bluetooth(hass)
 
-    assert result == BluetoothScanResult(
-        found=[BluetoothBalancer(OTHER_ADDRESS, FAKE_DUPLICATE_SERIAL), BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)]
-    )
+    assert result == [
+        BluetoothBalancer(OTHER_ADDRESS, FAKE_DUPLICATE_SERIAL),
+        BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL),
+    ]
     (client,) = _FakeClient.instances
     assert client.device.address == FAKE_ADDRESS
     assert not client.started
@@ -581,30 +643,26 @@ async def test_scan_lists_named_balancers_without_connecting_and_reads_the_other
 
 
 @pytest.mark.unit
-async def test_scan_prefers_the_device_name_over_the_serial_characteristic(hass: HomeAssistant) -> None:
-    """The DEFA-Balancer-<serial> name is the known form, so it wins over the serial number characteristic."""
-    factory = _fake_client_factory(
-        **{FAKE_ADDRESS: {"serial": "unrelated", "device_name": f"DEFA-Balancer-{FAKE_SERIAL}"}}
-    )
+async def test_scan_prefers_the_name_learned_on_connecting_over_the_serial_characteristic(hass: HomeAssistant) -> None:
+    """A DEFA-Balancer-<serial> name learned on connecting wins over the serial number characteristic."""
+    factory = _fake_client_factory(**{FAKE_ADDRESS: {"serial": "unrelated"}})
+    learned = SimpleNamespace(name=f"DEFA-Balancer-{FAKE_SERIAL}\x00")
     with (
         patch(f"{_PROBE}.bluetooth.async_discovered_service_info", return_value=[_service_info(FAKE_ADDRESS)]),
+        patch(f"{_PROBE}.bluetooth.async_last_service_info", return_value=learned),
         patch(f"{_PROBE}.DEFABalancerBluetoothClient", side_effect=factory),
     ):
         result = await async_scan_bluetooth(hass)
 
-    assert result.found == [BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)]
+    assert result == [BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    ("infos", "error"),
-    [([], "no_bluetooth_device"), ([_service_info(FAKE_ADDRESS)], "cannot_connect_bluetooth")],
-    ids=["nothing_advertising", "unreachable"],
-)
-async def test_scan_reports_why_nothing_was_found(
-    hass: HomeAssistant, infos: list[SimpleNamespace], error: str
+@pytest.mark.parametrize("infos", [[], [_service_info(FAKE_ADDRESS)]], ids=["nothing_advertising", "unreachable"])
+async def test_scan_finds_nothing_without_a_readable_balancer(
+    hass: HomeAssistant, infos: list[SimpleNamespace]
 ) -> None:
-    """No Balancer in range, or none that could be read, is reported as such."""
+    """No Balancer in range, or none that could be read, gives an empty list."""
     factory = _fake_client_factory(**{FAKE_ADDRESS: {"connect_error": True}})
     with (
         patch(f"{_PROBE}.bluetooth.async_discovered_service_info", return_value=infos),
@@ -612,7 +670,7 @@ async def test_scan_reports_why_nothing_was_found(
     ):
         result = await async_scan_bluetooth(hass)
 
-    assert result == BluetoothScanResult(error=error)
+    assert result == []
 
 
 async def _to_bluetooth_scan(hass: HomeAssistant) -> dict:
@@ -644,13 +702,11 @@ async def test_setup_over_bluetooth_creates_the_chosen_balancer(
     hass.config.components.add("bluetooth")
     MockConfigEntry(domain=DOMAIN, data={CONF_SERIAL: "999999999"}, unique_id="999999999").add_to_hass(hass)
     scan = AsyncMock(
-        return_value=BluetoothScanResult(
-            found=[
-                BluetoothBalancer(OTHER_ADDRESS, "999999999"),
-                BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL),
-                BluetoothBalancer("22:22:22:22:22:22", FAKE_DUPLICATE_SERIAL),
-            ]
-        )
+        return_value=[
+            BluetoothBalancer(OTHER_ADDRESS, "999999999"),
+            BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL),
+            BluetoothBalancer("22:22:22:22:22:22", FAKE_DUPLICATE_SERIAL),
+        ]
     )
     verify = AsyncMock(return_value=BluetoothProbeResult(address=FAKE_ADDRESS))
     with (
@@ -677,9 +733,7 @@ async def test_setup_over_bluetooth_offers_the_menu_again_when_nothing_is_found(
 ) -> None:
     """Nothing identified over Bluetooth leads to a menu to search again, scan the network or use a relay."""
     hass.config.components.add("bluetooth")
-    with patch(
-        f"{_BT_FLOW}.async_scan_bluetooth", AsyncMock(return_value=BluetoothScanResult(error="no_bluetooth_device"))
-    ):
+    with patch(f"{_BT_FLOW}.async_scan_bluetooth", AsyncMock(return_value=[])):
         result = await _to_bluetooth_scan(hass)
 
     assert result["type"] == FlowResultType.MENU
@@ -694,7 +748,7 @@ async def test_setup_over_bluetooth_with_only_configured_balancers(
     """Only configured Balancers within range leads to the already configured menu."""
     hass.config.components.add("bluetooth")
     MockConfigEntry(domain=DOMAIN, data={CONF_SERIAL: FAKE_SERIAL}, unique_id=FAKE_SERIAL).add_to_hass(hass)
-    found = BluetoothScanResult(found=[BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)])
+    found = [BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)]
     with patch(f"{_BT_FLOW}.async_scan_bluetooth", AsyncMock(return_value=found)):
         result = await _to_bluetooth_scan(hass)
 
@@ -713,7 +767,7 @@ async def test_setup_over_bluetooth_aborts_when_no_data_arrives(
         await release.wait()
         return BluetoothProbeResult(error="no_bluetooth_data")
 
-    found = BluetoothScanResult(found=[BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)])
+    found = [BluetoothBalancer(FAKE_ADDRESS, FAKE_SERIAL)]
     with (
         patch(f"{_BT_FLOW}.async_scan_bluetooth", AsyncMock(return_value=found)),
         patch(f"{_BT_FLOW}.async_verify_bluetooth", side_effect=_verify),

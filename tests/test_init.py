@@ -57,6 +57,7 @@ class _FakeUDPListener(MockBalancerListener):
         self.start = AsyncMock()
         self.stop = AsyncMock()
         self.wait_for_packet = AsyncMock(return_value=True)
+        self.first_packet_timeout = 5.0
 
     def get_last_packet_age(self) -> float | None:
         """Return the age set by the test, or None without packets."""
@@ -111,6 +112,7 @@ async def test_async_setup_entry_success(hass: HomeAssistant, relay: str | None)
     listener = MagicMock()
     listener.start = AsyncMock()
     listener.wait_for_packet = AsyncMock(return_value=True)
+    listener.first_packet_timeout = 5.0
     listener.stop = AsyncMock()
 
     coordinator = MagicMock()
@@ -578,6 +580,7 @@ async def test_e2e_setup_retry_recovery(
     failing_listener.start = AsyncMock()
     failing_listener.stop = AsyncMock()
     failing_listener.wait_for_packet = AsyncMock(return_value=False)
+    failing_listener.first_packet_timeout = 5.0
 
     # Second listener: succeeds normally
     recovery_listener = _FakeUDPListener(

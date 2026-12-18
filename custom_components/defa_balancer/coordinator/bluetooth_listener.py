@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.defa_balancer.api import BalancerPacket, DEFABalancerApiClientCommunicationError
 from custom_components.defa_balancer.api.bluetooth import Currents, DEFABalancerBluetoothClient
-from custom_components.defa_balancer.const import DOMAIN, LOGGER
+from custom_components.defa_balancer.const import BLUETOOTH_FIRST_PACKET_TIMEOUT, DOMAIN, LOGGER
 from homeassistant.components import bluetooth
 
 from .listeners import BufferedBalancerListener
@@ -27,17 +27,17 @@ class BluetoothBalancerListener(BufferedBalancerListener):
     cannot connect to it.
     """
 
+    first_packet_timeout = BLUETOOTH_FIRST_PACKET_TIMEOUT
+
     def __init__(
         self,
         hass: HomeAssistant,
         entry: ConfigEntry,
         address: str,
         serial: str,
-        *,
-        buffer_size: int = 25,
     ) -> None:
         """Initialize for the Balancer at Bluetooth *address*, whose packets carry *serial*."""
-        super().__init__(buffer_size=buffer_size)
+        super().__init__()
         self._hass = hass
         self._entry = entry
         self.address = address

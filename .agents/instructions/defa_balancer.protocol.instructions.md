@@ -1,10 +1,11 @@
 ---
 name: "DEFA Balancer Protocol"
 description: "How the Balancer is read, the receiver slot that must never be taken, and the Bluetooth route"
-applyTo: "custom_components/defa_balancer/api/**/*.py, custom_components/defa_balancer/coordinator/**/*.py"
+applyTo: "custom_components/defa_balancer/api/**/*.py, custom_components/defa_balancer/coordinator/**/*.py, custom_components/defa_balancer/config_flow_handler/validators/**/*.py"
 paths:
   - "custom_components/defa_balancer/api/**/*.py"
   - "custom_components/defa_balancer/coordinator/**/*.py"
+  - "custom_components/defa_balancer/config_flow_handler/validators/**/*.py"
 ---
 
 # DEFA Balancer Protocol Instructions

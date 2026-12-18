@@ -3,7 +3,6 @@
 from .bluetooth import (
     BluetoothBalancer,
     BluetoothProbeResult,
-    BluetoothScanResult,
     async_probe_bluetooth,
     async_scan_bluetooth,
     async_verify_bluetooth,
@@ -12,7 +11,6 @@ from .bluetooth import (
 __all__ = [
     "BluetoothBalancer",
     "BluetoothProbeResult",
-    "BluetoothScanResult",
     "async_probe_bluetooth",
     "async_scan_bluetooth",
     "async_verify_bluetooth",

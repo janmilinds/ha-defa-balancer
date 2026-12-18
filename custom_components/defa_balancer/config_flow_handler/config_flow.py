@@ -11,6 +11,7 @@ from custom_components.defa_balancer.const import (
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
     CONF_RELAY_SOURCE,
+    CONF_ROUTE_KEYS,
     CONF_SERIAL,
     CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
@@ -147,7 +148,7 @@ class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAI
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Let user choose which discovered device(s) to set up."""
-        already_configured = {entry.unique_id for entry in self.hass.config_entries.async_entries(DOMAIN)}
+        already_configured = self._async_current_ids()
         available = [s for s in self._detected_serials if s not in already_configured]
 
         if not available:
@@ -219,7 +220,8 @@ class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAI
         return self.async_show_menu(
             step_id="reconfigure",
             menu_options=["reconfigure_local", "reconfigure_relay"]
-            + (["reconfigure_bluetooth"] if self._bluetooth_available() else []),
+            if entry.data.get(CONF_BLUETOOTH_ADDRESS)
+            else self._with_bluetooth("reconfigure_local", "reconfigure_relay", option="reconfigure_bluetooth"),
             description_placeholders={"serial": entry.unique_id or ""},
         )
 
@@ -270,9 +272,7 @@ class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAI
             reason="wrong_device",
             description_placeholders={"found": found, "expected": expected},
         )
-        data = {
-            key: value for key, value in entry.data.items() if key not in (CONF_RELAY_SOURCE, CONF_BLUETOOTH_ADDRESS)
-        }
+        data = {key: value for key, value in entry.data.items() if key not in CONF_ROUTE_KEYS}
         if self._relay_source:
             data[CONF_RELAY_SOURCE] = self._relay_source
         return self.async_update_reload_and_abort(entry, data=data)

@@ -37,6 +37,9 @@ class BalancerListener(ABC):
 class BufferedBalancerListener(BalancerListener):
     """A listener that keeps the latest packets in a ring buffer with their arrival times."""
 
+    first_packet_timeout: float = 5.0
+    """How long setup waits for the first packet before it retries later."""
+
     def __init__(self, *, buffer_size: int = 25) -> None:
         """Initialize an empty buffer."""
         self._buffer: deque[tuple[float, BalancerPacket]] = deque(maxlen=buffer_size)

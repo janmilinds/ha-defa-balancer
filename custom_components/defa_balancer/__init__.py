@@ -10,7 +10,6 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
-    BLUETOOTH_FIRST_PACKET_TIMEOUT,
     CONF_BLUETOOTH_ADDRESS,
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
@@ -76,8 +75,7 @@ async def async_setup_entry(
         ) from err
     entry.async_on_unload(listener.stop)
 
-    first_packet_timeout = BLUETOOTH_FIRST_PACKET_TIMEOUT if entry.data.get(CONF_BLUETOOTH_ADDRESS) else 5.0
-    if not await listener.wait_for_packet(timeout=first_packet_timeout):
+    if not await listener.wait_for_packet(timeout=listener.first_packet_timeout):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="device_unreachable")
 
     coordinator = DEFABalancerDataUpdateCoordinator(
