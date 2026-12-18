@@ -184,21 +184,15 @@ class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAI
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Nothing found: scan again or set up through a relay."""
-        return self.async_show_menu(
-            step_id="retry",
-            menu_options=["user", "relay", "bluetooth_scan"],
-        )
+        """Nothing found: scan again, set up through a relay, or connect over Bluetooth where it can be used."""
+        return self.async_show_menu(step_id="retry", menu_options=self._with_bluetooth("user", "relay"))
 
     async def async_step_already_configured(
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Only configured devices found: scan again or set up through a relay."""
-        return self.async_show_menu(
-            step_id="already_configured",
-            menu_options=["user", "relay", "bluetooth_scan"],
-        )
+        """Only configured devices found: scan again, use a relay, or connect over Bluetooth where it can be used."""
+        return self.async_show_menu(step_id="already_configured", menu_options=self._with_bluetooth("user", "relay"))
 
     async def async_step_connection_error(
         self,
@@ -224,7 +218,8 @@ class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAI
         entry = self._get_reconfigure_entry()
         return self.async_show_menu(
             step_id="reconfigure",
-            menu_options=["reconfigure_local", "reconfigure_relay", "reconfigure_bluetooth"],
+            menu_options=["reconfigure_local", "reconfigure_relay"]
+            + (["reconfigure_bluetooth"] if self._bluetooth_available() else []),
             description_placeholders={"serial": entry.unique_id or ""},
         )
 

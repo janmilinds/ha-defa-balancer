@@ -18,7 +18,7 @@
       },
       "retry": {
         "title": "No DEFA Balancer found",
-        "description": "No DEFA Balancer found on the network.\n\nVerify:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked (check your router configuration)\n- Restart the device by turning its power off and on\n\nIs the Balancer on another network or VLAN? Set it up through a relay.\n\nDoes the Balancer send its data to a charger instead? Connect to it over Bluetooth.",
+        "description": "No DEFA Balancer found on the network.\n\nVerify:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked (check your router configuration)\n- Restart the device by turning its power off and on\n\nIs the Balancer on another network or VLAN? Set it up through a relay.\n\nDoes the Balancer send its data to a charger instead? Connect to it over Bluetooth, which needs a Bluetooth adapter or proxy that can connect to devices.",
         "menu_options": {
           "user": "Search this network again",
           "relay": "Balancer on another network",
@@ -135,7 +135,7 @@
       "already_configured": "DEFA Balancer ({serial}) is already configured.",
       "no_device_found": "No DEFA Balancer found on this network. Nothing was changed.",
       "wrong_device": "The data came from DEFA Balancer **{found}**, not from **{expected}**. Nothing was changed. To add that Balancer, set it up as a new device.",
-      "bluetooth_unavailable": "Bluetooth is not set up in Home Assistant. Set up the Bluetooth integration, then try again. Nothing was changed.",
+      "bluetooth_unavailable": "Home Assistant has no Bluetooth adapter or proxy that can connect to devices. Set one up in the Bluetooth integration, then try again. Nothing was changed.",
       "no_bluetooth_device": "No DEFA Balancer was found over Bluetooth. Close the DEFA Power Setup app, make sure the Balancer is within range of a Bluetooth adapter or proxy that can connect, then try again. Nothing was changed.",
       "cannot_connect_bluetooth": "Home Assistant found a DEFA Balancer over Bluetooth but could not connect to it. Make sure the Balancer is within range of a Bluetooth adapter or proxy and that the DEFA Power Setup app is not connected to it, then try again. Nothing was changed.",
       "no_bluetooth_data": "Home Assistant connected to the Balancer over Bluetooth, but no data arrived. Nothing was changed.",

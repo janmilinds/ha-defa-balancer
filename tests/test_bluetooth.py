@@ -128,7 +128,10 @@ def _service_info(address: str, name: str = "DEFA-Balancer", rssi: int = -60) ->
 @pytest.fixture(autouse=True)
 def _reset_fake_clients() -> Generator[None]:
     _FakeClient.instances.clear()
-    with patch(f"{_PROBE}.bluetooth.async_last_service_info", return_value=None):
+    with (
+        patch(f"{_PROBE}.bluetooth.async_last_service_info", return_value=None),
+        patch(f"{_BT_FLOW}.bluetooth.async_scanner_count", return_value=1),
+    ):
         yield
 
 
@@ -399,18 +402,36 @@ async def test_reconfigure_bluetooth_aborts_on_another_balancer(
 
 
 @pytest.mark.unit
-async def test_reconfigure_bluetooth_aborts_without_the_bluetooth_integration(
-    hass: HomeAssistant, enable_custom_integrations: None
+@pytest.mark.parametrize(
+    ("integration", "scanners"), [(False, 1), (True, 0)], ids=["no_integration", "no_connectable_adapter"]
+)
+async def test_bluetooth_is_offered_only_where_it_can_connect(
+    hass: HomeAssistant, enable_custom_integrations: None, integration: bool, scanners: int
 ) -> None:
-    """Without Bluetooth set up in Home Assistant the flow says so instead of probing."""
+    """Without an adapter or proxy that can connect, neither setup nor reconfigure offers Bluetooth."""
+    if integration:
+        hass.config.components.add("bluetooth")
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_SERIAL: FAKE_SERIAL}, unique_id=FAKE_SERIAL)
     entry.add_to_hass(hass)
-    with patch(f"{_BT_FLOW}.async_probe_bluetooth") as probe:
-        result = await _reconfigure_bluetooth(hass, entry)
+    listener = MagicMock(start=AsyncMock(), stop=AsyncMock(), bind_address=None)
 
-    assert result["type"] == FlowResultType.ABORT
-    assert result["reason"] == "bluetooth_unavailable"
-    probe.assert_not_called()
+    async def _scan(_self: Any) -> list[str]:
+        return []
+
+    with (
+        patch(f"{_BT_FLOW}.bluetooth.async_scanner_count", return_value=scanners),
+        patch(f"{_FLOW}.UDPBalancerListener", return_value=listener),
+        patch(f"{_FLOW}.DEFABalancerConfigFlowHandler._do_scan", _scan),
+    ):
+        reconfigure = await entry.start_reconfigure_flow(hass)
+        setup = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        while setup["type"] in (FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE):
+            await asyncio.sleep(0)
+            setup = await hass.config_entries.flow.async_configure(setup["flow_id"])
+
+    assert reconfigure["menu_options"] == ["reconfigure_local", "reconfigure_relay"]
+    assert setup["step_id"] == "retry"
+    assert setup["menu_options"] == ["user", "relay"]
 
 
 @pytest.mark.unit

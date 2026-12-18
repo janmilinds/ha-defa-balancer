@@ -20,6 +20,7 @@ from custom_components.defa_balancer.const import (
     LOGGER,
 )
 from homeassistant import config_entries
+from homeassistant.components import bluetooth
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig
 
 from .validators import (
@@ -52,6 +53,14 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         """Only configured devices found; the flow handler implements it."""
         raise NotImplementedError
 
+    def _bluetooth_available(self) -> bool:
+        """Return True when Home Assistant has a Bluetooth adapter or proxy that can connect to devices."""
+        return "bluetooth" in self.hass.config.components and bluetooth.async_scanner_count(self.hass) > 0
+
+    def _with_bluetooth(self, *options: str) -> list[str]:
+        """Return the menu *options*, with the Bluetooth scan added when Bluetooth can be used."""
+        return [*options, "bluetooth_scan"] if self._bluetooth_available() else list(options)
+
     def _cancel_bluetooth_task(self) -> None:
         if self._bluetooth_task is not None and not self._bluetooth_task.done():
             self._bluetooth_task.cancel()
@@ -62,7 +71,7 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Look for Balancers over Bluetooth and read their serials."""
-        if "bluetooth" not in self.hass.config.components:
+        if self._bluetooth_task is None and not self._bluetooth_available():
             return self.async_abort(reason="bluetooth_unavailable")
         return await self._async_bluetooth_progress(
             "bluetooth_scan",
@@ -156,7 +165,7 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Find the same Balancer over Bluetooth and wait for its measurements."""
-        if "bluetooth" not in self.hass.config.components:
+        if self._bluetooth_task is None and not self._bluetooth_available():
             return self.async_abort(reason="bluetooth_unavailable")
         serial = self._get_reconfigure_entry().unique_id or ""
         return await self._async_bluetooth_progress(
