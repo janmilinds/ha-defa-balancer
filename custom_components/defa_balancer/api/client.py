@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from custom_components.defa_balancer.const import PACKET_LENGTH
+PACKET_LENGTH = 54
 
 
 @dataclass(slots=True, frozen=True)
