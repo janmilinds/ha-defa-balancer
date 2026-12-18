@@ -2,7 +2,9 @@
   "config": {
     "progress": {
       "scanning": "Etsitään laitteita verkosta, tämä voi kestää 2–10 sekuntia",
-      "relay_scanning": "Haetaan Balancerin tietoja välityspalvelimen {relay} kautta, tämä voi kestää 2–10 sekuntia"
+      "relay_scanning": "Haetaan Balancerin tietoja välityspalvelimen {relay} kautta, tämä voi kestää 2–10 sekuntia",
+      "bluetooth_probing": "Etsitään DEFA Balanceria {serial} Bluetoothin kautta ja odotetaan sen tietoja. Tämä voi kestää minuutin.",
+      "bluetooth_scanning": "Etsitään DEFA Balancereita Bluetoothin kautta. Tämä voi kestää minuutin."
     },
     "step": {
       "user": {
@@ -16,24 +18,28 @@
       },
       "retry": {
         "title": "DEFA Balanceria ei löytynyt",
-        "description": "DEFA Balanceria ei löytynyt verkosta.\n\nTarkista:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä (tarkista reitittimen asetukset)\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOnko Balancer toisessa verkossa tai VLANissa? Määritä se välityspalvelimen kautta.",
+        "description": "DEFA Balanceria ei löytynyt verkosta.\n\nTarkista:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä (tarkista reitittimen asetukset)\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOnko Balancer toisessa verkossa tai VLANissa? Määritä se välityspalvelimen kautta.\n\nLähettääkö Balancer tietonsa sen sijaan laturille? Yhdistä siihen Bluetoothilla. Se vaatii Bluetooth-sovittimen tai -proxyn, joka pystyy yhdistämään laitteisiin.",
         "menu_options": {
-          "user": "Etsi laitteita uudelleen",
-          "relay": "Balancer toisessa verkossa"
+          "user": "Etsi tästä verkosta uudelleen",
+          "relay": "Balancer toisessa verkossa",
+          "bluetooth_scan": "Yhdistä Bluetoothilla"
         },
         "menu_option_descriptions": {
-          "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille."
+          "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille.",
+          "bluetooth_scan": "Käytä tätä, kun laturi on ottanut Balancerin verkkotiedot. Home Assistant tarvitsee Bluetooth-sovittimen tai -proxyn Balancerin kantaman sisällä."
         }
       },
       "already_configured": {
         "title": "Ei uusia DEFA Balancer -laitteita",
         "description": "Löydetyt DEFA Balancer -laitteet on jo määritetty Home Assistantiin.\n\nLisäätkö Balanceria toisesta verkosta tai VLANista? Määritä se välityspalvelimen kautta.",
         "menu_options": {
-          "user": "Etsi laitteita uudelleen",
-          "relay": "Balancer toisessa verkossa"
+          "user": "Etsi tästä verkosta uudelleen",
+          "relay": "Balancer toisessa verkossa",
+          "bluetooth_scan": "Yhdistä Bluetoothilla"
         },
         "menu_option_descriptions": {
-          "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille."
+          "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille.",
+          "bluetooth_scan": "Käytä tätä, kun laturi on ottanut Balancerin verkkotiedot. Home Assistant tarvitsee Bluetooth-sovittimen tai -proxyn Balancerin kantaman sisällä."
         }
       },
       "relay": {
@@ -62,6 +68,31 @@
           "serial": "Laite"
         }
       },
+      "bluetooth_scan": {
+        "title": "Etsi DEFA Balancer Bluetoothilla"
+      },
+      "bluetooth_verify": {
+        "title": "Etsi DEFA Balancer Bluetoothilla"
+      },
+      "bluetooth_select": {
+        "title": "DEFA Balancer löytyi Bluetoothilla",
+        "description": "Bluetoothilla löytyi {count} DEFA Balancer -laitetta, joita ei ole vielä määritetty. Varmista, että valitset oman Balancerisi.",
+        "data": {
+          "serial": "Laite"
+        },
+        "data_description": {
+          "serial": "Vertaa sarjanumeroa Balancerisi tyyppikilvessä olevaan."
+        }
+      },
+      "bluetooth_failed": {
+        "title": "DEFA Balanceria ei löytynyt Bluetoothilla",
+        "description": "Home Assistant ei löytänyt tai pystynyt lukemaan DEFA Balanceria Bluetoothin kautta.\n\nTarkista:\n- Balancerissa on virta päällä\n- Balancer on sellaisen Bluetooth-sovittimen tai -proxyn kantaman sisällä, joka pystyy yhdistämään\n- DEFA Power Setup -sovellus ei ole yhteydessä Balanceriin",
+        "menu_options": {
+          "bluetooth_scan": "Etsi uudelleen Bluetoothilla",
+          "user": "Etsi tästä verkosta",
+          "relay": "Balancer toisessa verkossa"
+        }
+      },
       "connection_error": {
         "title": "Yhteysvirhe",
         "description": "Home Assistant ei voinut aloittaa Balancerin tietojen vastaanottoa.\n\nTarkista Home Assistant -laitteen verkkoasetukset ja yritä uudelleen."
@@ -71,11 +102,13 @@
         "description": "Missä DEFA Balancer **{serial}** on nyt?",
         "menu_options": {
           "reconfigure_local": "Tässä verkossa",
-          "reconfigure_relay": "Balancer toisessa verkossa"
+          "reconfigure_relay": "Balancer toisessa verkossa",
+          "reconfigure_bluetooth": "Bluetoothin kautta"
         },
         "menu_option_descriptions": {
           "reconfigure_local": "Home Assistant saa Balancerin tiedot suoraan.",
-          "reconfigure_relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille."
+          "reconfigure_relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille.",
+          "reconfigure_bluetooth": "Home Assistant yhdistää Balanceriin Bluetoothilla. Käytä tätä, kun laturi on ottanut Balancerin verkkotiedot. Kun Home Assistant on yhteydessä, DEFA Power Setup -sovellus ei voi yhdistää Balanceriin."
         }
       },
       "reconfigure_relay": {
@@ -87,6 +120,9 @@
         "data_description": {
           "relay_source": "Välityspalvelimen osoite, ei Balancerin. Home Assistant hyväksyy tiedot vain tästä osoitteesta."
         }
+      },
+      "reconfigure_bluetooth": {
+        "title": "Vaihda yhteys"
       }
     },
     "error": {
@@ -98,7 +134,12 @@
     "abort": {
       "already_configured": "DEFA Balancer ({serial}) on jo määritetty.",
       "no_device_found": "Tästä verkosta ei löytynyt DEFA Balanceria. Mitään ei muutettu.",
-      "wrong_device": "Tiedot tulivat DEFA Balancerilta **{found}**, eivät Balancerilta **{expected}**. Mitään ei muutettu. Lisää kyseinen Balancer uutena laitteena."
+      "wrong_device": "Tiedot tulivat DEFA Balancerilta **{found}**, eivät Balancerilta **{expected}**. Mitään ei muutettu. Lisää kyseinen Balancer uutena laitteena.",
+      "bluetooth_unavailable": "Home Assistantissa ei ole Bluetooth-sovitinta tai -proxya, joka pystyy yhdistämään laitteisiin. Määritä sellainen Bluetooth-integraatiossa ja yritä sitten uudelleen. Mitään ei muutettu.",
+      "no_bluetooth_device": "DEFA Balanceria ei löytynyt Bluetoothilla. Sulje DEFA Power Setup -sovellus, varmista, että Balancer on sellaisen Bluetooth-sovittimen tai -proxyn kantaman sisällä, joka pystyy yhdistämään, ja yritä sitten uudelleen. Mitään ei muutettu.",
+      "cannot_connect_bluetooth": "Home Assistant löysi DEFA Balancerin Bluetoothilla, mutta ei saanut siihen yhteyttä. Varmista, että Balancer on Bluetooth-sovittimen tai -proxyn kantaman sisällä ja ettei DEFA Power Setup -sovellus ole yhteydessä siihen, ja yritä sitten uudelleen. Mitään ei muutettu.",
+      "no_bluetooth_data": "Home Assistant yhdisti Balanceriin Bluetoothilla, mutta tietoja ei saapunut. Mitään ei muutettu.",
+      "bluetooth_services_missing": "Home Assistant yhdisti Balanceriin Bluetoothilla, mutta Balancer ei näyttänyt tietopalveluaan. Yritä uudelleen minuutin kuluttua. Mitään ei muutettu."
     }
   },
   "options": {
@@ -126,12 +167,19 @@
     },
     "stale_data": {
       "message": "DEFA Balancerista ei ole saatu dataa viimeisen {timeout} sekunnin aikana. Viimeisin data on {age} sekuntia vanha."
+    },
+    "bluetooth_unavailable": {
+      "message": "Bluetoothia ei ole määritetty Home Assistantissa, joten Balanceria ei tavoiteta."
     }
   },
   "issues": {
     "device_unreachable": {
       "title": "Laite ei ole tavoitettavissa",
       "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
+    },
+    "device_unreachable_bluetooth": {
+      "title": "Laite ei ole tavoitettavissa",
+      "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin Bluetoothin kautta. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on sellaisen Bluetooth-sovittimen tai -proxyn kantaman sisällä, joka pystyy yhdistämään\n- DEFA Power Setup -sovellus ei ole yhteydessä Balanceriin\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
     },
     "device_unreachable_relay": {
       "title": "Laite ei ole tavoitettavissa",
