@@ -48,9 +48,11 @@ Source: docs/development/decisions/20261217-bluetooth-instead-of-the-receiver-sl
 The Balancer serves one connection and, apparently, one notification subscription at a time: subscribe to the
 measurements only, and remember that holding the connection locks the DEFA Power Setup app out of the device.
 
-The advertisement names only `DEFA-Balancer` (manufacturer ID 0x027B, no payload). Once connected, Home Assistant
-knows it as `DEFA-Balancer-<serial>`, with the same nine-character serial as the UDP packet — so a neighbour's
-Balancer can be told apart without connecting to it.
+The advertisement names only `DEFA-Balancer` (manufacturer ID 0x027B, no payload). After a connection Home Assistant
+may know it as `DEFA-Balancer-<serial>`, with the same nine-character serial as the UDP packet, which tells a
+neighbour's Balancer apart without connecting to it — but it may as well keep `DEFA-Balancer\x00`, and the Generic
+Access name `2a00` is plain `DEFA-Balancer`. The reliable source is the serial number characteristic `2a25`,
+readable before the unlock: NUL-padded `{"serialNo":"<serial>"}`. Strip the NUL padding from names too.
 
 **Do not write to `be2775a6-…` or `f4e6ec3c-…`.** Both are write-only and undocumented; they may reboot the device
 or clear installer settings such as `currentConstant` and `sensorName`.

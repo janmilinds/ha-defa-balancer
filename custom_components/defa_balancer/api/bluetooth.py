@@ -29,9 +29,11 @@ UNLOCK_UUID = "6cac6a5a-8c3c-4903-8f01-4e5e947a0d3d"
 UNLOCK_TOKEN = b"defaecm"
 MEASUREMENT_UUID = "25836070-7241-426a-9d80-0fbf884bfe17"
 SERIAL_UUID = "00002a25-0000-1000-8000-00805f9b34fb"
+DEVICE_NAME_UUID = "00002a00-0000-1000-8000-00805f9b34fb"
 FIRMWARE_UUID = "00002a26-0000-1000-8000-00805f9b34fb"
 
 MEASUREMENT_LENGTH = 9
+SERIAL_LENGTH = 9
 
 SERVICE_DISCOVERY_CONNECTIONS = 3
 SERVICE_DISCOVERY_SETTLE_SECONDS = 3
@@ -84,14 +86,27 @@ def serial_matches(data: bytes | bytearray, expected: str) -> bool:
     return bool(expected) and expected in decode_text(data)
 
 
+def parse_serial(data: bytes | bytearray) -> str | None:
+    """Return the serial from the serial number characteristic, in the form the UDP packet gives it.
+
+    The value is NUL-padded JSON with a key containing "serial"; like the UDP packet's field it may carry a prefix,
+    so only its last SERIAL_LENGTH characters are kept.
+    """
+    value = _json_field(decode_text(data), "serial")
+    if not value or len(value.strip()) < SERIAL_LENGTH:
+        return None
+    return value.strip()[-SERIAL_LENGTH:]
+
+
 def advertised_serial(name: str | None) -> str | None:
     """Return the serial in a name such as `DEFA-Balancer-3540571A0`, or None when the name carries none.
 
-    The advertisement itself says only `DEFA-Balancer`; Home Assistant learns the longer name from the device once it
-    has been connected to.
+    The advertisement itself says only `DEFA-Balancer`; Home Assistant may learn the longer name from the device once it
+    has been connected to, and may keep the NUL padding the Balancer sends.
     """
     prefix = f"{BALANCER_LOCAL_NAME}-"
-    if name and name.startswith(prefix) and (serial := name.removeprefix(prefix).strip()):
+    name = name.split("\x00", 1)[0] if name else ""
+    if name.startswith(prefix) and (serial := name.removeprefix(prefix).strip()):
         return serial
     return None
 
@@ -176,6 +191,13 @@ class DEFABalancerBluetoothClient:
     async def read_serial(self) -> bytes:
         """Return the raw value of the serial number characteristic."""
         return await self._read(SERIAL_UUID)
+
+    async def read_device_name(self) -> str | None:
+        """Return the device name from Generic Access, or None where the Bluetooth stack does not expose it."""
+        try:
+            return decode_text(await self._read(DEVICE_NAME_UUID)) or None
+        except DEFABalancerApiClientCommunicationError:
+            return None
 
     async def read_firmware(self) -> str:
         """Return the firmware version."""

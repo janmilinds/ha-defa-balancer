@@ -17,7 +17,6 @@ from custom_components.defa_balancer.const import (
     DEFAULT_MULTICAST_PORT,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
-    LOGGER,
     SCAN_TIMEOUT_INITIAL,
     SCAN_TIMEOUT_RETRY,
 )
@@ -25,9 +24,9 @@ from custom_components.defa_balancer.coordinator.listeners import UDPBalancerLis
 from homeassistant import config_entries
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig
 
+from .bluetooth_flow import DEFABalancerBluetoothFlowMixin
 from .options_flow import DEFABalancerOptionsFlow
 from .schemas import RELAY_SCHEMA
-from .validators import BluetoothProbeResult, async_probe_bluetooth
 
 
 def _valid_relay_source(value: str) -> bool:
@@ -41,21 +40,20 @@ def _valid_relay_source(value: str) -> bool:
     )
 
 
-class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
+class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAIN):
     """Handle DEFA Balancer config flow."""
 
     VERSION = 1
 
     def __init__(self) -> None:
         """Initialize config flow state."""
+        super().__init__()
         self._listener: UDPBalancerListener | None = None
         self._detected_serials: list[str] = []
         self._scan_task: asyncio.Task[list[str]] | None = None
         self._relay_source: str | None = None
         self._listen_address: str | None = None
         self._relay_error: str | None = None
-        self._bluetooth_task: asyncio.Task[BluetoothProbeResult] | None = None
-        self._bluetooth_result: BluetoothProbeResult | None = None
 
     @staticmethod
     def async_get_options_flow(
@@ -69,9 +67,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if self._scan_task is not None and not self._scan_task.done():
             self._scan_task.cancel()
         self._scan_task = None
-        if self._bluetooth_task is not None and not self._bluetooth_task.done():
-            self._bluetooth_task.cancel()
-        self._bluetooth_task = None
+        self._cancel_bluetooth_task()
         if self._listener is not None:
             self.hass.async_create_task(self._listener.stop())
             self._listener = None
@@ -191,7 +187,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Nothing found: scan again or set up through a relay."""
         return self.async_show_menu(
             step_id="retry",
-            menu_options=["user", "relay"],
+            menu_options=["user", "relay", "bluetooth_scan"],
         )
 
     async def async_step_already_configured(
@@ -201,7 +197,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Only configured devices found: scan again or set up through a relay."""
         return self.async_show_menu(
             step_id="already_configured",
-            menu_options=["user", "relay"],
+            menu_options=["user", "relay", "bluetooth_scan"],
         )
 
     async def async_step_connection_error(
@@ -263,56 +259,6 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"serial": entry.unique_id or ""},
         )
-
-    async def async_step_reconfigure_bluetooth(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """Find the same Balancer over Bluetooth and wait for its measurements."""
-        if "bluetooth" not in self.hass.config.components:
-            return self.async_abort(reason="bluetooth_unavailable")
-        entry = self._get_reconfigure_entry()
-        started_now = self._bluetooth_task is None
-        if self._bluetooth_task is None:
-            self._bluetooth_task = self.hass.async_create_task(async_probe_bluetooth(self.hass, entry.unique_id or ""))
-        task = self._bluetooth_task
-        if not task.done():
-            return self.async_show_progress(
-                step_id="reconfigure_bluetooth",
-                progress_action="bluetooth_probing",
-                progress_task=task,
-                description_placeholders={"serial": entry.unique_id or ""},
-            )
-        self._bluetooth_task = None
-        try:
-            self._bluetooth_result = task.result()
-        except Exception:  # noqa: BLE001 - last handler of a flow step, logged with its traceback
-            LOGGER.exception("Unexpected error while probing the Balancer over Bluetooth")
-            self._bluetooth_result = BluetoothProbeResult(error="cannot_connect_bluetooth")
-        if started_now:
-            return await self.async_step_reconfigure_bluetooth_finish()
-        return self.async_show_progress_done(next_step_id="reconfigure_bluetooth_finish")
-
-    async def async_step_reconfigure_bluetooth_finish(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """Save the Bluetooth address of the Balancer that answered with the entry's serial."""
-        entry = self._get_reconfigure_entry()
-        result = self._bluetooth_result or BluetoothProbeResult(error="cannot_connect_bluetooth")
-        if result.address is None:
-            reason = result.error or "cannot_connect_bluetooth"
-            return self.async_abort(
-                reason=reason,
-                description_placeholders={"found": result.found, "expected": entry.unique_id or ""}
-                if reason == "wrong_device"
-                else None,
-            )
-        data = {
-            key: value for key, value in entry.data.items() if key not in (CONF_RELAY_SOURCE, CONF_BLUETOOTH_ADDRESS)
-        }
-        data[CONF_BLUETOOTH_ADDRESS] = result.address
-        return self.async_update_reload_and_abort(entry, data=data)
 
     async def async_step_reconfigure_finish(
         self,
