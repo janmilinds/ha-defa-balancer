@@ -1,44 +1,106 @@
 ---
 name: "Home Assistant entities"
 description: "Entity descriptions, translation keys, availability, attributes, device info, writes, PARALLEL_UPDATES, and device registry ownership"
-applyTo: "custom_components/**/alarm_control_panel/**/*.py, custom_components/**/binary_sensor/**/*.py, custom_components/**/button/**/*.py, custom_components/**/camera/**/*.py, custom_components/**/climate/**/*.py, custom_components/**/cover/**/*.py, custom_components/**/date/**/*.py, custom_components/**/datetime/**/*.py, custom_components/**/device_tracker/**/*.py, custom_components/**/event/**/*.py, custom_components/**/fan/**/*.py, custom_components/**/humidifier/**/*.py, custom_components/**/image/**/*.py, custom_components/**/lawn_mower/**/*.py, custom_components/**/light/**/*.py, custom_components/**/lock/**/*.py, custom_components/**/media_player/**/*.py, custom_components/**/notify/**/*.py, custom_components/**/number/**/*.py, custom_components/**/scene/**/*.py, custom_components/**/select/**/*.py, custom_components/**/sensor/**/*.py, custom_components/**/siren/**/*.py, custom_components/**/switch/**/*.py, custom_components/**/text/**/*.py, custom_components/**/time/**/*.py, custom_components/**/todo/**/*.py, custom_components/**/update/**/*.py, custom_components/**/vacuum/**/*.py, custom_components/**/valve/**/*.py, custom_components/**/water_heater/**/*.py, custom_components/**/entity/**/*.py, custom_components/**/entity_utils/**/*.py"
+applyTo: "custom_components/**/ai_task/**/*.py, custom_components/**/air_quality/**/*.py, custom_components/**/alarm_control_panel/**/*.py, custom_components/**/assist_satellite/**/*.py, custom_components/**/binary_sensor/**/*.py, custom_components/**/button/**/*.py, custom_components/**/calendar/**/*.py, custom_components/**/camera/**/*.py, custom_components/**/climate/**/*.py, custom_components/**/conversation/**/*.py, custom_components/**/cover/**/*.py, custom_components/**/date/**/*.py, custom_components/**/datetime/**/*.py, custom_components/**/device_tracker/**/*.py, custom_components/**/event/**/*.py, custom_components/**/fan/**/*.py, custom_components/**/geo_location/**/*.py, custom_components/**/humidifier/**/*.py, custom_components/**/image/**/*.py, custom_components/**/image_processing/**/*.py, custom_components/**/infrared/**/*.py, custom_components/**/lawn_mower/**/*.py, custom_components/**/light/**/*.py, custom_components/**/lock/**/*.py, custom_components/**/media_player/**/*.py, custom_components/**/notify/**/*.py, custom_components/**/number/**/*.py, custom_components/**/radio_frequency/**/*.py, custom_components/**/remote/**/*.py, custom_components/**/scene/**/*.py, custom_components/**/select/**/*.py, custom_components/**/sensor/**/*.py, custom_components/**/siren/**/*.py, custom_components/**/stt/**/*.py, custom_components/**/switch/**/*.py, custom_components/**/text/**/*.py, custom_components/**/time/**/*.py, custom_components/**/timer_list/**/*.py, custom_components/**/todo/**/*.py, custom_components/**/tts/**/*.py, custom_components/**/update/**/*.py, custom_components/**/vacuum/**/*.py, custom_components/**/valve/**/*.py, custom_components/**/wake_word/**/*.py, custom_components/**/water_heater/**/*.py, custom_components/**/weather/**/*.py, custom_components/**/entity/**/*.py, custom_components/*/ai_task.py, custom_components/*/air_quality.py, custom_components/*/alarm_control_panel.py, custom_components/*/assist_satellite.py, custom_components/*/binary_sensor.py, custom_components/*/button.py, custom_components/*/calendar.py, custom_components/*/camera.py, custom_components/*/climate.py, custom_components/*/conversation.py, custom_components/*/cover.py, custom_components/*/date.py, custom_components/*/datetime.py, custom_components/*/device_tracker.py, custom_components/*/event.py, custom_components/*/fan.py, custom_components/*/geo_location.py, custom_components/*/humidifier.py, custom_components/*/image.py, custom_components/*/image_processing.py, custom_components/*/infrared.py, custom_components/*/lawn_mower.py, custom_components/*/light.py, custom_components/*/lock.py, custom_components/*/media_player.py, custom_components/*/notify.py, custom_components/*/number.py, custom_components/*/radio_frequency.py, custom_components/*/remote.py, custom_components/*/scene.py, custom_components/*/select.py, custom_components/*/sensor.py, custom_components/*/siren.py, custom_components/*/stt.py, custom_components/*/switch.py, custom_components/*/text.py, custom_components/*/time.py, custom_components/*/timer_list.py, custom_components/*/todo.py, custom_components/*/tts.py, custom_components/*/update.py, custom_components/*/vacuum.py, custom_components/*/valve.py, custom_components/*/wake_word.py, custom_components/*/water_heater.py, custom_components/*/weather.py, custom_components/*/entity.py, custom_components/**/entity_utils/**/*.py"
 paths:
+  - "custom_components/**/ai_task/**/*.py"
+  - "custom_components/**/air_quality/**/*.py"
   - "custom_components/**/alarm_control_panel/**/*.py"
+  - "custom_components/**/assist_satellite/**/*.py"
   - "custom_components/**/binary_sensor/**/*.py"
   - "custom_components/**/button/**/*.py"
+  - "custom_components/**/calendar/**/*.py"
   - "custom_components/**/camera/**/*.py"
   - "custom_components/**/climate/**/*.py"
+  - "custom_components/**/conversation/**/*.py"
   - "custom_components/**/cover/**/*.py"
   - "custom_components/**/date/**/*.py"
   - "custom_components/**/datetime/**/*.py"
   - "custom_components/**/device_tracker/**/*.py"
   - "custom_components/**/event/**/*.py"
   - "custom_components/**/fan/**/*.py"
+  - "custom_components/**/geo_location/**/*.py"
   - "custom_components/**/humidifier/**/*.py"
   - "custom_components/**/image/**/*.py"
+  - "custom_components/**/image_processing/**/*.py"
+  - "custom_components/**/infrared/**/*.py"
   - "custom_components/**/lawn_mower/**/*.py"
   - "custom_components/**/light/**/*.py"
   - "custom_components/**/lock/**/*.py"
   - "custom_components/**/media_player/**/*.py"
   - "custom_components/**/notify/**/*.py"
   - "custom_components/**/number/**/*.py"
+  - "custom_components/**/radio_frequency/**/*.py"
+  - "custom_components/**/remote/**/*.py"
   - "custom_components/**/scene/**/*.py"
   - "custom_components/**/select/**/*.py"
   - "custom_components/**/sensor/**/*.py"
   - "custom_components/**/siren/**/*.py"
+  - "custom_components/**/stt/**/*.py"
   - "custom_components/**/switch/**/*.py"
   - "custom_components/**/text/**/*.py"
   - "custom_components/**/time/**/*.py"
+  - "custom_components/**/timer_list/**/*.py"
   - "custom_components/**/todo/**/*.py"
+  - "custom_components/**/tts/**/*.py"
   - "custom_components/**/update/**/*.py"
   - "custom_components/**/vacuum/**/*.py"
   - "custom_components/**/valve/**/*.py"
+  - "custom_components/**/wake_word/**/*.py"
   - "custom_components/**/water_heater/**/*.py"
+  - "custom_components/**/weather/**/*.py"
   - "custom_components/**/entity/**/*.py"
+  - "custom_components/*/ai_task.py"
+  - "custom_components/*/air_quality.py"
+  - "custom_components/*/alarm_control_panel.py"
+  - "custom_components/*/assist_satellite.py"
+  - "custom_components/*/binary_sensor.py"
+  - "custom_components/*/button.py"
+  - "custom_components/*/calendar.py"
+  - "custom_components/*/camera.py"
+  - "custom_components/*/climate.py"
+  - "custom_components/*/conversation.py"
+  - "custom_components/*/cover.py"
+  - "custom_components/*/date.py"
+  - "custom_components/*/datetime.py"
+  - "custom_components/*/device_tracker.py"
+  - "custom_components/*/event.py"
+  - "custom_components/*/fan.py"
+  - "custom_components/*/geo_location.py"
+  - "custom_components/*/humidifier.py"
+  - "custom_components/*/image.py"
+  - "custom_components/*/image_processing.py"
+  - "custom_components/*/infrared.py"
+  - "custom_components/*/lawn_mower.py"
+  - "custom_components/*/light.py"
+  - "custom_components/*/lock.py"
+  - "custom_components/*/media_player.py"
+  - "custom_components/*/notify.py"
+  - "custom_components/*/number.py"
+  - "custom_components/*/radio_frequency.py"
+  - "custom_components/*/remote.py"
+  - "custom_components/*/scene.py"
+  - "custom_components/*/select.py"
+  - "custom_components/*/sensor.py"
+  - "custom_components/*/siren.py"
+  - "custom_components/*/stt.py"
+  - "custom_components/*/switch.py"
+  - "custom_components/*/text.py"
+  - "custom_components/*/time.py"
+  - "custom_components/*/timer_list.py"
+  - "custom_components/*/todo.py"
+  - "custom_components/*/tts.py"
+  - "custom_components/*/update.py"
+  - "custom_components/*/vacuum.py"
+  - "custom_components/*/valve.py"
+  - "custom_components/*/wake_word.py"
+  - "custom_components/*/water_heater.py"
+  - "custom_components/*/weather.py"
+  - "custom_components/*/entity.py"
   - "custom_components/**/entity_utils/**/*.py"
 ---
 
-<!-- haci-vendor: jpawlowski/ha-custom-integration-skills@v0.5.1 plugins/haci-build/skills/haci-entity-platform/references/rules.md sha256:8ec66a6cec19549b — written by script/haci-vendor, do not edit -->
+<!-- haci-vendor: jpawlowski/ha-custom-integration-skills@v1.1.0 plugins/haci-build/skills/haci-entity-platform/references/rules.md sha256:6ac8fec6bd232216 — written by script/haci-vendor, do not edit -->
 
 # Entity platforms
 
@@ -222,8 +284,11 @@ Fill in whatever the source actually knows beyond `identifiers`, `name`, `manufa
 Device info is only used when the entity is set up from a **config entry** and has a `unique_id`. Without one the
 device is not attached, and returning `device_info` anyway is reported — do not do it.
 
-Every text field of `DeviceInfo` (`model`, `sw_version`, `serial_number`, …) must be a `str` — convert a firmware
-number or an integer serial yourself; a non-string value is reported. Dates for both: `device-registry.md` in
+Every text field of `DeviceInfo` (`model`, `sw_version`, `serial_number`, …) is a `str` — convert a firmware number or an
+integer serial yourself; a type other than `str`, `None` or `Undefined` raises `TypeError`. `None` clears a value already stored, so a value the
+device did not report this time is left out, not passed as `None`. A `DeviceInfo` is a
+dataclass: read a held one as attributes (`info.model`), never as a mapping, and an unset field is `Undefined`, not
+`None`. Dates for all three: `device-registry.md` in
 `haci-modern-apis`.
 
 **Never set `entity_id`** — an invalid one, or one whose domain is not the entity's platform, is reported
