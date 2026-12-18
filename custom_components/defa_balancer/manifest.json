@@ -1,6 +1,9 @@
 {
   "domain": "defa_balancer",
   "name": "DEFA Balancer",
+  "after_dependencies": [
+    "bluetooth"
+  ],
   "categories": [
     "energy.meters_monitoring",
     "energy.ev_charging"

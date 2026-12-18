@@ -36,8 +36,10 @@ Source: docs/development/decisions/20261217-bluetooth-instead-of-the-receiver-sl
 
 ## The Bluetooth route
 
-1. Connect. BlueZ's first service discovery after a fresh pairing state returns only the two generic services, so a
-   throwaway connection comes first.
+1. Connect. BlueZ's first service discovery after it meets the device afresh returns only the two generic services.
+   Hold that connection a few seconds, disconnect, and reconnect with `use_services_cache=False`. **Never call
+   `clear_cache()`**: on BlueZ it sends `RemoveDevice`, so the next discovery is the incomplete first one again —
+   confirmed on the developer's Balancer.
 2. Write the seven ASCII bytes `defaecm`, with no terminator, to `6cac6a5a-8c3c-4903-8f01-4e5e947a0d3d`. Without it
    the measurement notifications never start.
 3. Subscribe to `25836070-7241-426a-9d80-0fbf884bfe17`. Each notification is 9 bytes: three uint24 LE milliamps,
@@ -45,6 +47,10 @@ Source: docs/development/decisions/20261217-bluetooth-instead-of-the-receiver-sl
 
 The Balancer serves one connection and, apparently, one notification subscription at a time: subscribe to the
 measurements only, and remember that holding the connection locks the DEFA Power Setup app out of the device.
+
+The advertisement names only `DEFA-Balancer` (manufacturer ID 0x027B, no payload). Once connected, Home Assistant
+knows it as `DEFA-Balancer-<serial>`, with the same nine-character serial as the UDP packet — so a neighbour's
+Balancer can be told apart without connecting to it.
 
 **Do not write to `be2775a6-…` or `f4e6ec3c-…`.** Both are write-only and undocumented; they may reboot the device
 or clear installer settings such as `currentConstant` and `sensorName`.

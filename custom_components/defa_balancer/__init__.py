@@ -10,6 +10,8 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    BLUETOOTH_FIRST_PACKET_TIMEOUT,
+    CONF_BLUETOOTH_ADDRESS,
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
     CONF_RELAY_SOURCE,
@@ -21,7 +23,13 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
-from .coordinator import DEFABalancerDataUpdateCoordinator, UDPBalancerListener, device_unreachable_issue_id
+from .coordinator import (
+    BluetoothBalancerListener,
+    BufferedBalancerListener,
+    DEFABalancerDataUpdateCoordinator,
+    UDPBalancerListener,
+    device_unreachable_issue_id,
+)
 from .data import DEFABalancerData
 
 if TYPE_CHECKING:
@@ -57,13 +65,7 @@ async def async_setup_entry(
     entry: DEFABalancerConfigEntry,
 ) -> None:
     """Set up DEFA Balancer from a config entry."""
-    listener = UDPBalancerListener(
-        hass,
-        multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
-        multicast_port=entry.data.get(CONF_MULTICAST_PORT, DEFAULT_MULTICAST_PORT),
-        serial=entry.data.get(CONF_SERIAL),
-        relay_source=entry.data.get(CONF_RELAY_SOURCE),
-    )
+    listener = _create_listener(hass, entry)
     try:
         await listener.start()
     except OSError as err:
@@ -74,7 +76,8 @@ async def async_setup_entry(
         ) from err
     entry.async_on_unload(listener.stop)
 
-    if not await listener.wait_for_packet(timeout=5.0):
+    first_packet_timeout = BLUETOOTH_FIRST_PACKET_TIMEOUT if entry.data.get(CONF_BLUETOOTH_ADDRESS) else 5.0
+    if not await listener.wait_for_packet(timeout=first_packet_timeout):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="device_unreachable")
 
     coordinator = DEFABalancerDataUpdateCoordinator(
@@ -94,6 +97,21 @@ async def async_setup_entry(
     await coordinator.async_config_entry_first_refresh()
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+def _create_listener(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> BufferedBalancerListener:
+    """Return the listener for the entry's route: Bluetooth when it has an address, UDP otherwise."""
+    if address := entry.data.get(CONF_BLUETOOTH_ADDRESS):
+        if "bluetooth" not in hass.config.components:
+            raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="bluetooth_unavailable")
+        return BluetoothBalancerListener(hass, entry, address, entry.data.get(CONF_SERIAL) or entry.unique_id or "")
+    return UDPBalancerListener(
+        hass,
+        multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
+        multicast_port=entry.data.get(CONF_MULTICAST_PORT, DEFAULT_MULTICAST_PORT),
+        serial=entry.data.get(CONF_SERIAL),
+        relay_source=entry.data.get(CONF_RELAY_SOURCE),
+    )
 
 
 async def async_unload_entry(
