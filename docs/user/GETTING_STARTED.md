@@ -5,8 +5,9 @@ This guide will help you install and set up the DEFA Balancer custom integration
 ## Prerequisites
 
 - Home Assistant 2026.11.0 or newer
-- DEFA Balancer device on the same network as Home Assistant
-- Multicast UDP traffic to group `234.222.250.1` on port `57082` allowed on your network
+- One of these:
+  - **Over the network:** DEFA Balancer device on the same network as Home Assistant, and multicast UDP traffic to group `234.222.250.1` on port `57082` allowed on your network
+  - **Over Bluetooth:** a Bluetooth adapter or Bluetooth proxy within range of the Balancer that can connect to devices, set up in Home Assistant's Bluetooth integration
 
 ## Supported Devices
 
@@ -49,6 +50,8 @@ If no device is found, check:
 - DEFA Balancer is powered on and connected to the network
 - Home Assistant is on the same subnet/VLAN
 - Your router/switch allows multicast traffic
+
+A menu then offers to search the network again, to set up a Balancer on another network through a relay, or to **Connect over Bluetooth**. Connect over Bluetooth when a charger with firmware 4.14.x or newer is online, because the charger takes the Balancer's network data. Home Assistant lists the Balancers it finds within range; compare the serial number with the one on your Balancer's label before you select it. See [Bluetooth connection](CONFIGURATION.md#bluetooth-connection).
 
 ### Step 2: Configuration
 
@@ -193,6 +196,7 @@ If the integration doesn't find your Balancer during the 10-second scan:
 3. Check if multicast traffic is allowed on your router
 4. Power-cycle the DEFA Balancer by turning it off and on again
 5. Try again — the integration will re-scan
+6. If a charger with firmware 4.14.x or newer is online, choose **Connect over Bluetooth** instead
 
 ### Sensors Show "Unavailable"
 
@@ -203,6 +207,8 @@ This means the Balancer stopped sending data for more than 15 seconds:
 3. Ensure the Balancer is still on the same subnet
 4. Power-cycle the DEFA Balancer by turning it off and on again
 5. Try reloading the integration from **Settings** → **Devices & Services**
+
+If the Balancer is connected over Bluetooth, see [Bluetooth problems](CONFIGURATION.md#bluetooth-problems) instead.
 
 ### Debug Logging
 

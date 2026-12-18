@@ -13,12 +13,15 @@ custom_components/defa_balancer/
 ├── diagnostics.py           # Diagnostic data for troubleshooting
 ├── manifest.json            # Integration metadata
 ├── repairs.py               # Repair flows for fixing issues
-├── api/                     # UDP packet parser
+├── api/                     # UDP packet parser and Bluetooth client
 │   ├── __init__.py
-│   └── client.py            # parse_packet() function
+│   ├── bluetooth.py         # DEFABalancerBluetoothClient and its parsers
+│   ├── client.py            # parse_packet() function
+│   └── exceptions.py        # API client exceptions
 ├── coordinator/             # Data update coordinator
 │   ├── __init__.py          # Exports coordinator class
 │   ├── base.py              # Main coordinator class
+│   ├── bluetooth_listener.py # Bluetooth connection held in the background
 │   ├── listeners.py         # Listener interface, UDP subscription, mock
 │   └── shared_listener.py   # Shared UDP sockets and packet routing
 ├── entity/                  # Base entity class
@@ -30,10 +33,14 @@ custom_components/defa_balancer/
 │   └── state_helpers.py     # State formatting
 ├── config_flow_handler/     # Config flow
 │   ├── __init__.py
+│   ├── bluetooth_flow.py    # Bluetooth setup and reconfigure steps (mixin)
 │   ├── config_flow.py       # Discovery and setup + inline config form schemas
-│   └── schemas/             # Reserved for future form schemas (currently unused)
+│   ├── schemas/             # Reserved for future form schemas (currently unused)
+│   │   ├── __init__.py
+│   │   └── config.py        # Placeholder for extracted config form schema
+│   └── validators/
 │       ├── __init__.py
-│       └── config.py        # Placeholder for extracted config form schema
+│       └── bluetooth.py     # Bluetooth scan, serial check and measurement probe
 ├── sensor/                  # Sensor entities
 │   ├── __init__.py          # Platform setup
 │   └── measurement.py       # Individual sensors (L1/L2/L3 current/power, total)
@@ -48,14 +55,15 @@ custom_components/defa_balancer/
 
 **Directory:** `coordinator/`
 
-The coordinator package manages data aggregation from UDP multicast packets and distributes
-updates to all entities:
+The coordinator package manages data aggregation from UDP multicast packets or Bluetooth notifications and
+distributes updates to all entities:
 
 **Package structure:**
 
 - `base.py` - Main coordinator class (`DEFABalancerDataUpdateCoordinator`)
 - `listeners.py` - The `BalancerListener` interface, `UDPBalancerListener` (one subscription with its own ring buffer) and `MockBalancerListener`
 - `shared_listener.py` - `SharedBalancerListener`: the UDP sockets, shared by every subscription, and the routing of each packet to them
+- `bluetooth_listener.py` - `BluetoothBalancerListener`: one entry's Bluetooth connection, held by a background task that reconnects with a growing delay and turns each notification into a `BalancerPacket`
 
 **Core functionality:**
 
@@ -71,6 +79,7 @@ updates to all entities:
 - `DEFABalancerDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
 - `UDPBalancerListener` (a subscription to the shared socket: one entry, or one config flow scan)
 - `SharedBalancerListener` (one per Home Assistant instance, in `hass.data`)
+- `BluetoothBalancerListener` (one per entry whose data holds a Bluetooth address; shares the ring buffer of `BufferedBalancerListener` with `UDPBalancerListener`)
 - `MockBalancerListener` (for testing)
 
 **Design rationale:**
@@ -96,6 +105,8 @@ Handles parsing of incoming UDP multicast packets:
 
 **Key functions:** `parse_packet()`
 
+`bluetooth.py` holds `DEFABalancerBluetoothClient`: one connection, the unlock write, the measurement subscription and the reads of the serial number and firmware characteristics, with the parsers for their values. The GATT layout and the BlueZ quirks it works around are in `.agents/instructions/defa_balancer.protocol.instructions.md`.
+
 **Protocol format:** 54-byte little-endian binary with fixed field layout
 
 It imports nothing from `homeassistant` or the rest of the integration, so it can become a library unchanged
@@ -110,6 +121,8 @@ Implements the discovery and configuration UI for the integration:
 **Structure:**
 
 - `config_flow.py`: Main flow (discovery, selection, connection error handling)
+- `bluetooth_flow.py`: `DEFABalancerBluetoothFlowMixin`, the Bluetooth steps of setup and reconfigure, each running as one background task behind a progress screen
+- `validators/bluetooth.py`: finds Balancers over Bluetooth, tells them apart by serial, and checks that measurements arrive; nothing is written to a Balancer before its serial matches
 - `schemas/`: Voluptuous schemas for forms
 
 **Supported flows:**
@@ -117,6 +130,8 @@ Implements the discovery and configuration UI for the integration:
 - **User (discovery):** Network scan → device selection → entry creation
 - **Connection error:** Handles multicast socket failures during discovery
 - **Retry:** Menu-based retry after empty scan
+- **Bluetooth:** Bluetooth scan → device selection → serial check and first measurements → entry creation, offered from the retry menu
+- **Reconfigure:** Moves an entry between the local network, a relay and Bluetooth, and checks that the same device answers
 
 **Key class:** `DEFABalancerConfigFlowHandler`
 
@@ -163,7 +178,7 @@ Platform entities inherit from both:
          │
          ▼
 ┌─────────────────┐
-│ UDP Listener    │ ← Shared socket; routes packets by relay source and serial
+│ Listener        │ ← Shared UDP socket routing by relay source and serial, or one Bluetooth connection
 └────────┬────────┘
          │
          ▼

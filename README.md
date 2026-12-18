@@ -12,23 +12,23 @@ Monitor real-time phase currents and estimated power from your [DEFA Balancer](h
 
 <!-- ha-marketplace:exclude-end -->
 
-The DEFA Balancer is a load management module designed for EV charging installations. It continuously broadcasts electrical measurements over the local network, and this integration picks them up automatically — no cloud, no account, no polling.
+The DEFA Balancer is a load management module designed for EV charging installations. It continuously broadcasts electrical measurements over the local network and reports them over Bluetooth, and this integration picks them up automatically — no cloud, no account, no polling.
 
 > [!IMPORTANT]
-> **Readings stop when a charger with firmware 4.14.x or newer is online.**
+> **With a charger on firmware 4.14.x or newer, connect over Bluetooth.**
 >
-> From that firmware version, the charger asks the Balancer to send measurements to the charger alone, and the Balancer stops broadcasting them on the network. Every sensor then shows as unavailable for as long as the charger is connected, and they come back a couple of minutes after it goes offline.
+> From that firmware version, the charger asks the Balancer to send measurements to the charger alone, and the Balancer stops broadcasting them on the network. Readings over the network stop for as long as the charger is online.
 >
-> The Balancer serves one receiver at a time, and that receiver has to be the charger — it is what keeps your main fuse from being overloaded while a car charges. This integration will not take that away.
+> The Balancer serves one network receiver at a time, and that receiver has to be the charger — it is what keeps your main fuse from being overloaded while a car charges. This integration will not take that away.
 >
-> The Balancer also reports the same currents over Bluetooth, on a separate connection that works while the charger is using the network one. Reading it that way is under consideration for a future release. For now, there is no way to see the readings while a charger of this firmware version is online.
+> The Balancer also reports the same currents over Bluetooth, on a separate connection that keeps working while the charger uses the network one. Choose **Connect over Bluetooth** when the network scan finds nothing, or move a Balancer you already set up with **Reconfigure**. See [Bluetooth connection](docs/user/CONFIGURATION.md#bluetooth-connection).
 
 ## Features
 
-- **Automatic discovery** — finds the Balancer on your network, no IP or credentials needed
-- **Real-time data** — values updated every 10 seconds from live device broadcasts
+- **Automatic discovery** — finds the Balancer on your network or over Bluetooth, no IP or credentials needed
+- **Real-time data** — values updated every 10 seconds from the Balancer's live measurements
 - **Per-phase monitoring** — current readings and estimated power for L1, L2, and L3
-- **Local only** — all communication stays on your local network
+- **Local only** — all communication stays on your local network or Bluetooth
 
 ## Sensors
 
@@ -47,8 +47,9 @@ The Balancer measures current only. The power sensors are calculated as current 
 ## Requirements
 
 - Home Assistant 2026.11.0 or newer
-- DEFA Balancer connected to the same network/subnet/VLAN as Home Assistant, or its multicast traffic forwarded to Home Assistant's VLAN ([details](docs/user/CONFIGURATION.md#home-assistant-on-a-different-vlan))
-- Multicast UDP traffic to `234.222.250.1:57082` allowed on your network
+- One of these:
+  - **Over the network:** DEFA Balancer connected to the same network/subnet/VLAN as Home Assistant, or its multicast traffic forwarded to Home Assistant's VLAN ([details](docs/user/CONFIGURATION.md#home-assistant-on-a-different-vlan)), and multicast UDP traffic to `234.222.250.1:57082` allowed on your network
+  - **Over Bluetooth:** a Bluetooth adapter or Bluetooth proxy within range of the Balancer that can connect to devices, set up in Home Assistant's Bluetooth integration ([details](docs/user/CONFIGURATION.md#bluetooth-connection))
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -76,7 +77,7 @@ An installation made through HACS earlier carries over to the Marketplace on its
 
 Or go to **Settings** → **Devices & Services** → **Add Integration** → search for **DEFA Balancer**.
 
-The integration scans the network for up to 10 seconds. If your Balancer is on and reachable, it will appear automatically — just confirm the device and you're done.
+The integration scans the network for up to 10 seconds. If your Balancer is on and reachable, it will appear automatically — just confirm the device and you're done. If nothing is found, you can search the network again, set up a Balancer on another network through a relay, or connect over Bluetooth.
 
 For more details on setup, configuration, and troubleshooting, see the [getting started guide](docs/user/GETTING_STARTED.md) and [configuration documentation](docs/user/CONFIGURATION.md).
 
@@ -85,7 +86,7 @@ For more details on setup, configuration, and troubleshooting, see the [getting 
 If no device is found during setup, check the following:
 
 - Balancer is powered on and connected to the network
-- No charger with firmware 4.14.x or newer is connected to the Balancer — see the note at the top of this page. Disconnect the charger from the network and try again a couple of minutes later
+- No charger with firmware 4.14.x or newer is connected to the Balancer — see the note at the top of this page. If one is, choose **Connect over Bluetooth** instead
 - Home Assistant is on the same subnet/VLAN as the Balancer, or the Balancer's multicast traffic is forwarded to it
 - Your router or switch allows multicast traffic (check your router configuration)
 
