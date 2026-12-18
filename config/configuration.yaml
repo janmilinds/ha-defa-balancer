@@ -12,6 +12,8 @@ homeassistant:
 # Debugging integration
 # https://www.home-assistant.io/integrations/debugpy/
 debugpy:
+  # script/develop moves on to the next port when 5678 is taken.
+  port: !env_var HA_DEBUGPY_PORT 5678
 
 # Privacy & analytics settings
 # https://www.home-assistant.io/integrations/analytics/

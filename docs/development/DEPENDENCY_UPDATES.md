@@ -6,15 +6,16 @@ hours.
 
 ## Who raises what
 
-| What                                                                                                                                        | Raised by                             | Waits                     | Pull request                                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| GitHub Actions, except `jdx/mise-action` and `trufflesecurity/trufflehog`                                                                   | Dependabot (`.github/dependabot.yml`) | 7 days                    | weekly, minor and patch grouped                                                                     |
-| npm, dev container features, `requirements_dev.txt`                                                                                         | Dependabot                            | 3 days (patch), 7 (minor) | weekly, minor and patch grouped per ecosystem                                                       |
-| `mise.toml`, the mise version in workflows and the dev container, `jdx/mise-action`                                                         | Renovate (`.github/renovate.json`)    | 3 days (7 for the action) | weekly, one `tooling` group                                                                         |
-| The secret scanners, betterleaks and TruffleHog with its action pin                                                                         | Renovate                              | 3 days (7 for the action) | as soon as the release is old enough, merged once checks pass                                       |
-| The integration's requirements, `manifest.json` with `requirements.txt`                                                                     | Renovate                              | 3 days                    | one per package; a major waits on the dependency dashboard                                          |
-| `pytest-homeassistant`                                                                                                                      | Renovate                              | 3 days                    | its own                                                                                             |
-| the agent plugin tag in `.claude/settings.json`, `.github/copilot/settings.json`, `.codex/config.toml`, the catalog URLs in `opencode.json` | Renovate                              | 3 days                    | one `agent plugins` pull request for all four; run `script/haci-vendor` on it and commit the result |
+| What                                                                                                                                              | Raised by                             | Waits                     | Pull request                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions, except `jdx/mise-action` and `trufflesecurity/trufflehog`                                                                         | Dependabot (`.github/dependabot.yml`) | 7 days                    | weekly, minor and patch grouped                                                                                              |
+| npm at the repository root and in any documentation site under `docs/`, dev container features, `requirements_dev.txt`                            | Dependabot                            | 3 days (patch), 7 (minor) | weekly, minor and patch grouped per ecosystem, and the documentation site as a group of its own                              |
+| `mise.toml`, the mise version in workflows and the dev container, `jdx/mise-action`                                                               | Renovate (`.github/renovate.json`)    | 3 days (7 for the action) | weekly, one `tooling` group                                                                                                  |
+| The secret scanners, betterleaks and TruffleHog with its action pin                                                                               | Renovate                              | 3 days (7 for the action) | as soon as the release is old enough, merged once checks pass                                                                |
+| The integration's requirements, `manifest.json` with `requirements.txt`                                                                           | Renovate                              | 3 days                    | one per package; a major waits on the dependency dashboard                                                                   |
+| `pytest-homeassistant`                                                                                                                            | Renovate                              | 3 days                    | its own                                                                                                                      |
+| the agent plugin major tag in `.claude/settings.json`, `.github/copilot/settings.json`, `.codex/config.toml`, the catalog URLs in `opencode.json` | Renovate                              | 3 days                    | only the next major tag, one `agent plugins` pull request for all four; run `script/haci-vendor` on it and commit the result |
+| the `haci.*` rules files in `.agents/instructions/`, as the major tag moves                                                                       | the haci Rules Update workflow        | none                      | weekly, one pull request while they trail the release the tag points at                                                      |
 
 An action that takes its tool's version as an input — `jdx/mise-action` and TruffleHog — belongs to Renovate together
 with that input, so the pin and the version move in one pull request. `dependabot.yml` ignores both.
@@ -44,13 +45,14 @@ notes against the code that uses the library before merging.
 
 Python follows Home Assistant, never the newest release: Renovate raises it by patch releases only, and
 `script/ha-version-sync` fails when the pin no longer satisfies Home Assistant's own `requires-python`. A new Home
-Assistant release train — `pytest-homeassistant` for a newer version — means raising the minimum in
-`hacs.json` as well; `script/ha-version-sync` fails until you do, and the HA stability check closes a pull request that
-would pin a Home Assistant beta.
+Assistant release train — `pytest-homeassistant` for a newer version — leaves the minimum in `hacs.json` where it is:
+the minimum environment installs the plugin release of the minimum, and `script/ha-version-sync` only fails when the pin
+falls below it. Raising the minimum is your decision. The HA stability check closes a pull request that would pin a
+Home Assistant beta.
 
 ## Template sync never lowers a version
 
-The weekly template sync lets the blueprint win where both sides changed the same line, so a pin your bots raised
+The weekly template sync lets the blueprint win wherever your file differs from its own, so a pin your bots raised
 further than the blueprint would go back down. After the sync, `script/template-sync-guard` compares every pin the bots
 manage — the managers and patterns in `.github/renovate.json` — with your default branch, restores each one the sync
 lowered, and lists them in a comment on the sync pull request.

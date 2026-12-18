@@ -98,6 +98,9 @@ Handles parsing of incoming UDP multicast packets:
 
 **Protocol format:** 54-byte little-endian binary with fixed field layout
 
+It imports nothing from `homeassistant` or the rest of the integration, so it can become a library unchanged
+([Moving code into a library](#moving-code-into-a-library)).
+
 ### Config Flow
 
 **Directory:** `config_flow_handler/`
@@ -200,13 +203,20 @@ To add new functionality:
 1. Create directory: `custom_components/defa_balancer/<platform>/`
 2. Implement `__init__.py` with `async_setup_entry()`
 3. Create entity classes inheriting from platform base + `DEFABalancerEntity`
-4. Add platform to `PLATFORMS` in `const.py`
+4. Add platform to `PLATFORMS` in `__init__.py`
 
 ### Adding a New Service Action
 
 1. Create service action handler in `service_actions/<service_name>.py`
 2. Define service action in `services.yaml` (legacy filename) with schema
 3. Register service action in `__init__.py:async_setup()` (NOT `async_setup_entry`)
+
+### Moving code into a library
+
+Nothing here has to be a separate package from the start. When it should be — Home Assistant Core accepts only
+integrations whose device and service communication is a PyPI library — `api/` moves out as it is, because it imports
+nothing from Home Assistant. The integration then lists the library in `manifest.json` → `requirements` and imports it
+in place of the package.
 
 ### Modifying Data Structure
 

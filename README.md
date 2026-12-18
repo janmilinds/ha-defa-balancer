@@ -1,13 +1,16 @@
+<!-- ha-marketplace:exclude-start -->
+
 # DEFA Balancer Home Assistant
 
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
 
-[![hacs][hacsbadge]][hacs]
 ![Project Maintenance][maintenance-shield]
 
 Monitor real-time phase currents and estimated power from your [DEFA Balancer](https://www.defa.com/) load management unit directly in Home Assistant.
+
+<!-- ha-marketplace:exclude-end -->
 
 The DEFA Balancer is a load management module designed for EV charging installations. It continuously broadcasts electrical measurements over the local network, and this integration picks them up automatically — no cloud, no account, no polling.
 
@@ -47,15 +50,17 @@ The Balancer measures current only. The power sensors are calculated as current 
 - DEFA Balancer connected to the same network/subnet/VLAN as Home Assistant, or its multicast traffic forwarded to Home Assistant's VLAN ([details](docs/user/CONFIGURATION.md#home-assistant-on-a-different-vlan))
 - Multicast UDP traffic to `234.222.250.1:57082` allowed on your network
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
 ### Marketplace (recommended)
 
 In the Marketplace, search for "DEFA Balancer" and select **Download**.
 
-<!-- ha-marketplace:exclude-start -->
-
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-defa-balancer&category=integration)
+
+An installation made through HACS earlier carries over to the Marketplace on its own.
 
 ### Manual
 
@@ -108,8 +113,6 @@ MIT — see [LICENSE](LICENSE).
 
 [commits-shield]: https://img.shields.io/github/commit-activity/y/janmilinds/ha-defa-balancer.svg?style=for-the-badge
 [commits]: https://github.com/janmilinds/ha-defa-balancer/commits/main
-[hacs]: https://github.com/hacs/integration
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge
 [license-shield]: https://img.shields.io/github/license/janmilinds/ha-defa-balancer.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40janmilinds-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/janmilinds/ha-defa-balancer.svg?style=for-the-badge
