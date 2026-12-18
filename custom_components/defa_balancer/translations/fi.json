@@ -18,7 +18,7 @@
       },
       "retry": {
         "title": "DEFA Balanceria ei löytynyt",
-        "description": "DEFA Balanceria ei löytynyt verkosta.\n\nTarkista:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä (tarkista reitittimen asetukset)\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOnko Balancer toisessa verkossa tai VLANissa? Määritä se välityspalvelimen kautta.\n\nLähettääkö Balancer tietonsa sen sijaan laturille? Yhdistä siihen Bluetoothilla. Se vaatii Bluetooth-sovittimen tai -proxyn, joka pystyy yhdistämään laitteisiin.",
+        "description": "DEFA Balanceria ei löytynyt verkosta.\n\nTarkista:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä (tarkista reitittimen asetukset)\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOnko Balancer toisessa verkossa tai VLANissa? Määritä se välityspalvelimen kautta.\n\nLähettääkö Balancer tietonsa sen sijaan latausasemalle? Yhdistä siihen Bluetoothilla. Se vaatii Bluetooth-sovittimen tai -proxyn, joka pystyy yhdistämään laitteisiin.",
         "menu_options": {
           "user": "Etsi tästä verkosta uudelleen",
           "relay": "Balancer toisessa verkossa",
@@ -26,7 +26,7 @@
         },
         "menu_option_descriptions": {
           "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille.",
-          "bluetooth_scan": "Käytä tätä, kun laturi on ottanut Balancerin verkkotiedot. Home Assistant tarvitsee Bluetooth-sovittimen tai -proxyn Balancerin kantaman sisällä."
+          "bluetooth_scan": "Käytä tätä, kun latausasema on ottanut Balancerin verkkotiedot. Home Assistant tarvitsee Bluetooth-sovittimen tai -proxyn Balancerin kantaman sisällä."
         }
       },
       "already_configured": {
@@ -39,7 +39,7 @@
         },
         "menu_option_descriptions": {
           "relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille.",
-          "bluetooth_scan": "Käytä tätä, kun laturi on ottanut Balancerin verkkotiedot. Home Assistant tarvitsee Bluetooth-sovittimen tai -proxyn Balancerin kantaman sisällä."
+          "bluetooth_scan": "Käytä tätä, kun latausasema on ottanut Balancerin verkkotiedot. Home Assistant tarvitsee Bluetooth-sovittimen tai -proxyn Balancerin kantaman sisällä."
         }
       },
       "relay": {
@@ -108,7 +108,7 @@
         "menu_option_descriptions": {
           "reconfigure_local": "Home Assistant saa Balancerin tiedot suoraan.",
           "reconfigure_relay": "Vaatii välityspalvelimen, joka välittää Balancerin tiedot Home Assistantille.",
-          "reconfigure_bluetooth": "Home Assistant yhdistää Balanceriin Bluetoothilla. Käytä tätä, kun laturi on ottanut Balancerin verkkotiedot. Kun Home Assistant on yhteydessä, DEFA Power Setup -sovellus ei voi yhdistää Balanceriin."
+          "reconfigure_bluetooth": "Home Assistant yhdistää Balanceriin Bluetoothilla. Käytä tätä, kun latausasema on ottanut Balancerin verkkotiedot. Kun Home Assistant on yhteydessä, DEFA Power Setup -sovellus ei voi yhdistää Balanceriin."
         }
       },
       "reconfigure_relay": {
@@ -175,7 +175,7 @@
   "issues": {
     "device_unreachable": {
       "title": "Laite ei ole tavoitettavissa",
-      "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
+      "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Laite on samassa aliverkossa/VLANissa kuin Home Assistant\n- Multicast UDP -liikennettä ei estetä\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nBalanceriin kytketty latausasema varaa Balancerin verkkoyhteyden. Yhdistä Balancer silloin Home Assistantiin Bluetoothilla DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**. Tämä vaatii Bluetooth-sovittimen tai -proxyn, joka pystyy yhdistämään laitteisiin.\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
     },
     "device_unreachable_bluetooth": {
       "title": "Laite ei ole tavoitettavissa",
@@ -183,7 +183,7 @@
     },
     "device_unreachable_relay": {
       "title": "Laite ei ole tavoitettavissa",
-      "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin välityspalvelimen **{relay}** kautta. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Välityspalvelin on käynnissä ja samassa verkossa kuin Balancer\n- Välityspalvelin lähettää Home Assistantille UDP-porttiin 57082\n- Palomuuri sallii UDP-portin 57082 liikenteen välityspalvelimelta Home Assistantille\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nJos Balancer on siirretty toiseen verkkoon, vaihda sen yhteys DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**.\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
+      "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin välityspalvelimen **{relay}** kautta. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Välityspalvelin on käynnissä ja samassa verkossa kuin Balancer\n- Välityspalvelin lähettää Home Assistantille UDP-porttiin 57082\n- Palomuuri sallii UDP-portin 57082 liikenteen välityspalvelimelta Home Assistantille\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nJos Balancer on siirretty toiseen verkkoon, vaihda sen yhteys DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**.\n\nBalanceriin kytketty latausasema varaa Balancerin verkkoyhteyden. Yhdistä Balancer silloin Home Assistantiin Bluetoothilla DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**. Tämä vaatii Bluetooth-sovittimen tai -proxyn, joka pystyy yhdistämään laitteisiin.\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
     }
   },
   "entity": {

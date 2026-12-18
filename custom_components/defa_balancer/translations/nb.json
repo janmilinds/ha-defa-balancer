@@ -18,7 +18,7 @@
       },
       "retry": {
         "title": "Fant ingen DEFA Balancer",
-        "description": "Fant ingen DEFA Balancer på nettverket.\n\nKontroller:\n- At enheten er slått på\n- At enheten er koblet til nettverket\n- At enheten er på samme subnett/VLAN som Home Assistant\n- At multicast UDP-trafikk ikke blokkeres (sjekk ruterkonfigurasjonen)\n- Start enheten på nytt ved å slå strømmen av og på\n\nEr Balanceren på et annet nettverk eller VLAN? Sett den opp via et relé.\n\nSender Balanceren i stedet dataene sine til en lader? Koble til den via Bluetooth. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.",
+        "description": "Fant ingen DEFA Balancer på nettverket.\n\nKontroller:\n- At enheten er slått på\n- At enheten er koblet til nettverket\n- At enheten er på samme subnett/VLAN som Home Assistant\n- At multicast UDP-trafikk ikke blokkeres (sjekk ruterkonfigurasjonen)\n- Start enheten på nytt ved å slå strømmen av og på\n\nEr Balanceren på et annet nettverk eller VLAN? Sett den opp via et relé.\n\nSender Balanceren i stedet dataene sine til en ladestasjon? Koble til den via Bluetooth. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.",
         "menu_options": {
           "user": "Søk på dette nettverket på nytt",
           "relay": "Balancer på et annet nettverk",
@@ -26,7 +26,7 @@
         },
         "menu_option_descriptions": {
           "relay": "Krever et relé som videresender Balancerens data til Home Assistant.",
-          "bluetooth_scan": "Bruk dette når en lader har tatt over Balancerens nettverksdata. Home Assistant trenger en Bluetooth-adapter eller Bluetooth-proxy innenfor Balancerens rekkevidde."
+          "bluetooth_scan": "Bruk dette når en ladestasjon har tatt over Balancerens nettverksdata. Home Assistant trenger en Bluetooth-adapter eller Bluetooth-proxy innenfor Balancerens rekkevidde."
         }
       },
       "already_configured": {
@@ -39,7 +39,7 @@
         },
         "menu_option_descriptions": {
           "relay": "Krever et relé som videresender Balancerens data til Home Assistant.",
-          "bluetooth_scan": "Bruk dette når en lader har tatt over Balancerens nettverksdata. Home Assistant trenger en Bluetooth-adapter eller Bluetooth-proxy innenfor Balancerens rekkevidde."
+          "bluetooth_scan": "Bruk dette når en ladestasjon har tatt over Balancerens nettverksdata. Home Assistant trenger en Bluetooth-adapter eller Bluetooth-proxy innenfor Balancerens rekkevidde."
         }
       },
       "relay": {
@@ -108,7 +108,7 @@
         "menu_option_descriptions": {
           "reconfigure_local": "Home Assistant mottar Balancerens data direkte.",
           "reconfigure_relay": "Krever et relé som videresender Balancerens data til Home Assistant.",
-          "reconfigure_bluetooth": "Home Assistant kobler til Balanceren via Bluetooth. Bruk dette når en lader har tatt over Balancerens nettverksdata. Mens Home Assistant er tilkoblet, kan ikke appen DEFA Power Setup koble til Balanceren."
+          "reconfigure_bluetooth": "Home Assistant kobler til Balanceren via Bluetooth. Bruk dette når en ladestasjon har tatt over Balancerens nettverksdata. Mens Home Assistant er tilkoblet, kan ikke appen DEFA Power Setup koble til Balanceren."
         }
       },
       "reconfigure_relay": {
@@ -175,7 +175,7 @@
   "issues": {
     "device_unreachable": {
       "title": "Enheten er ikke tilgjengelig",
-      "description": "DEFA Balancer har sluttet å sende data til Home Assistant. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Enheten er på samme subnett/VLAN som Home Assistant\n- Multicast UDP-trafikk blokkeres ikke\n- Start enheten på nytt ved å slå strømmen av og på\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
+      "description": "DEFA Balancer har sluttet å sende data til Home Assistant. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Enheten er på samme subnett/VLAN som Home Assistant\n- Multicast UDP-trafikk blokkeres ikke\n- Start enheten på nytt ved å slå strømmen av og på\n\nEn ladestasjon som er koblet til Balanceren, tar over nettverksdataene dens. Koble da Balanceren til Home Assistant via Bluetooth med **Rekonfigurer** på integrasjonssiden for DEFA Balancer. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
     },
     "device_unreachable_bluetooth": {
       "title": "Enheten er ikke tilgjengelig",
@@ -183,7 +183,7 @@
     },
     "device_unreachable_relay": {
       "title": "Enheten er ikke tilgjengelig",
-      "description": "DEFA Balancer har sluttet å sende data til Home Assistant via reléet **{relay}**. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Reléet kjører og er på samme nettverk som Balanceren\n- Reléet sender til Home Assistant på UDP-port 57082\n- Brannmuren din tillater UDP-port 57082 fra reléet til Home Assistant\n- Start enheten på nytt ved å slå strømmen av og på\n\nHvis Balanceren er flyttet til et annet nettverk, endrer du tilkoblingen med **Rekonfigurer** på integrasjonssiden for DEFA Balancer.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
+      "description": "DEFA Balancer har sluttet å sende data til Home Assistant via reléet **{relay}**. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Reléet kjører og er på samme nettverk som Balanceren\n- Reléet sender til Home Assistant på UDP-port 57082\n- Brannmuren din tillater UDP-port 57082 fra reléet til Home Assistant\n- Start enheten på nytt ved å slå strømmen av og på\n\nHvis Balanceren er flyttet til et annet nettverk, endrer du tilkoblingen med **Rekonfigurer** på integrasjonssiden for DEFA Balancer.\n\nEn ladestasjon som er koblet til Balanceren, tar over nettverksdataene dens. Koble da Balanceren til Home Assistant via Bluetooth med **Rekonfigurer** på integrasjonssiden for DEFA Balancer. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
     }
   },
   "entity": {
