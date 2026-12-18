@@ -5,10 +5,11 @@
     "prefix": "DEFABalancer",
     "owner": "janmilinds",
     "repository": "ha-defa-balancer",
-    "author": "Jan Lindström"
+    "author": "Jan Lindstr\u00f6m"
   },
   "skipped": [
     "built-on-topic",
     "user-docs-mapping"
-  ]
+  ],
+  "reviewed": "09698f2febd4da28da9543b6c34b35e2f74fa530"
 }
