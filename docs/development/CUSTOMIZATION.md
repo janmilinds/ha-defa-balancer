@@ -4,23 +4,24 @@ This document explains how to customize and extend the blueprint without modifyi
 
 ## Template Sync
 
-Repositories created from this blueprint can receive upstream improvements automatically via a weekly pull request created by the [template sync workflow](../../.github/workflows/template-sync.yml).
+Repositories created from the blueprint can receive upstream improvements automatically via a weekly pull request created by the [template sync workflow](../../.github/workflows/template-sync.yml).
 
 ### How it works
 
-Every Monday at 07:00 UTC, the workflow checks whether the upstream blueprint (`janmilinds/ha-defa-balancer`) has new commits. If it does, it opens a pull request with the diff against your repository.
+Every Monday at 07:00 UTC, the workflow checks whether the upstream blueprint (`jpawlowski/ha-integration-blueprint`) has new commits. If it does, it opens a pull request with the diff against your repository.
 
 The workflow is configured to update an existing open template-sync PR when possible (force-push + PR edit) instead of closing it and opening a new one each run.
 
-You review the PR and merge anything you want to adopt. Changes you don't want can simply be dismissed or partially merged.
+You review the PR before merging. A change you decline comes back in the next run unless the file is excluded — see
+[What the sync does with your changes](#what-the-sync-does-with-your-changes).
 
 ### Prerequisites (important)
 
-This blueprint includes workflow files, and they are intended to sync like other template-managed files.
+The blueprint includes workflow files, and they are intended to sync like other template-managed files.
 Updating files under `.github/workflows/` requires extra GitHub permissions (`workflows: write`).
 Without that permission, this workflow skips only workflow-file updates for that run and still syncs all other changes.
 
-By default, this blueprint handles that gracefully:
+By default, the sync workflow handles that gracefully:
 
 - If `TEMPLATE_SYNC_TARGET_PAT` is **not** configured, the workflow creates a temporary ignore file for that run and skips only `.github/workflows/*` updates. All other file updates are still synced.
 - If `TEMPLATE_SYNC_TARGET_PAT` **is** configured, workflow-file updates are included as well.
@@ -30,7 +31,7 @@ Make sure the target repository has:
 - **Allow GitHub Actions to create and approve pull requests** enabled — [`script/setup/github`](REPOSITORY_SETUP.md) sets it, with the default workflow permissions left at read, since every workflow declares its own
 - A repository secret named `TEMPLATE_SYNC_TARGET_PAT` with a PAT that has at least: `contents: write`, `pull requests: write`, `workflows: write`, `metadata: read`
 
-The template sync workflow in this blueprint is already configured to use that secret when present and to fall back to `github.token` otherwise.
+The template sync workflow in this repository is already configured to use that secret when present and to fall back to `github.token` otherwise.
 
 ### Troubleshooting: workflows permission error
 
@@ -46,20 +47,29 @@ it means the run tried to update workflow files without a token that has `workfl
 You have two options:
 
 1. Configure `TEMPLATE_SYNC_TARGET_PAT` as described above (recommended).
-2. Keep running without PAT and let this blueprint skip workflow-file updates automatically.
+2. Keep running without PAT and let the workflow skip workflow-file updates automatically.
 
 When skipping happens, the workflow writes a short notice to the run summary so it is visible why workflow-file changes are not part of the sync PR.
 
-### How conflicts are handled
+### What the sync does with your changes
 
-The sync workflow uses `-X theirs` when preparing the PR branch — **the template version always wins** when both you and upstream changed the same file. The PR is always clean and mergeable; there are no conflict markers to resolve.
+The sync does not merge your changes with the blueprint's. It has no common starting point to compare against, so it
+cannot tell which side changed a line. It lays the blueprint's current state over yours with `-X theirs`: **wherever a
+synced file of yours differs from the blueprint, the blueprint wins** — also in a file the blueprint has not touched
+since your last sync.
 
 In practice:
 
-- If a synced file changed both locally and upstream, the PR diff shows your changes being replaced by the template version.
-- If you changed a synced file that upstream did not touch, the PR contains nothing for that file — your local changes are unaffected.
+- A local change to a synced file shows up in the sync PR as being reverted, and does so again in every later run.
+- A file you deleted comes back.
+- A file the blueprint deleted stays in your repository.
+- Files only you have, and files listed in `.templatesyncignore`, are left alone.
 
-Review the PR diff before merging. If it would overwrite something you want to keep, close the PR and manually apply the changes you actually want.
+The exception to the last two is what the blueprint has retired: `script/prune-blueprint` removes the paths in its
+`RETIRED_PATHS` on the sync branch, unless `.templatesyncignore` lists them.
+
+The PR is always mergeable and has no conflict markers, so the diff is the only place a lost change shows. Review it
+before merging.
 
 **Versions are the exception.** Where your Dependabot or Renovate raised a pin further than the blueprint has, `-X theirs` would lower it again. After the sync, the workflow runs [`script/template-sync-guard`](../../script/template-sync-guard): it compares every pin the dependency bots raise — the managers and patterns in [`.github/renovate.json`](../../.github/renovate.json), so `mise.toml`, the requirements files, `package.json` (regenerating `package-lock.json` to match), the workflows and the mise version pins — with your default branch, restores each occurrence the sync lowered (a release still replaces its own pre-release), commits the higher version back to the sync branch, and comments the list on the PR. A repository made from the blueprint before this step existed does not get it through the sync, since `template-sync.yml` is excluded; copy the _Keep this repository's newer versions_ step from the blueprint's workflow.
 
@@ -70,15 +80,20 @@ your `main`. A repository made before this step existed copies it from the bluep
 
 **What the sync cannot bring.** Files in `.templatesyncignore` — `AGENTS.md`, `template-sync.yml`, this documentation — never change through the sync, and some blueprint changes need a step only you can take. Ask your agent to run the `blueprint-update` skill (`/blueprint-update` in Claude Code), or run `script/blueprint-update` yourself: it shows what the blueprint changed in those files since you last went through them, already spelled with your integration's names, and the skill walks through the manual steps one at a time.
 
+The [Template Sync Manual Steps](../../.github/workflows/template-sync-manual-steps.yml) workflow comments on the sync pull request which of those steps are still open. A step's check is a shell command from the blueprint's list, so it runs in a job with a read-only token that no check receives, and a separate job, which runs nothing from your repository, writes the comment from the step ids alone. Checks that need GitHub access or your development tools are named as unchecked; `script/manual-steps` runs all of them locally. With `TEMPLATE_SYNC_TARGET_PAT` the workflow arrives through the sync; without it, copy the file from the blueprint once.
+
 ### Modifying synced files locally
 
-You can freely modify any synced file. Template sync only affects a file if it changed upstream since the last sync — a file you changed locally but that upstream did not touch is never overwritten.
+A change to a synced file lasts only if the sync leaves that file alone. Two ways to handle it:
 
-When the same file changes on both sides, the sync PR replaces your version with the template version. Two strategies:
+**Option A — Exclude the file permanently (the only lasting one):** Add it to
+[`.templatesyncignore`](../../.templatesyncignore). The sync workflow then skips it entirely, so you also stop receiving
+the blueprint's changes to it. The entry counts for runs that start once it is on your default branch: a sync PR that is
+already open still reverts the file, so restore it on that PR's branch before merging.
 
-**Option A — Exclude the file permanently:** Add it to [`.templatesyncignore`](../../.templatesyncignore). The sync workflow then skips it entirely. Use this when you fully own the file's content and don't want upstream changes (for example `requirements.txt` for your integration's dependencies).
-
-**Option B — Handle conflicts case by case:** Review the PR diff before merging. If the PR would overwrite a local change you want to keep, edit the file on the PR branch first — then merge.
+**Option B — Restore your change in the pull request:** Edit the file on the PR branch and merge before the workflow runs
+again, because each run rebuilds that branch and discards your edit. The next sync PR reverts the change again, so this
+suits a one-off, not a change you want to keep.
 
 **Via GitHub web UI (no command line needed):** Open the PR → _Files changed_ → click `…` next to the file → _Edit file_. The online editor opens on the PR branch. Blend in the upstream changes you want, keep what you want to preserve, and commit directly to the PR branch. Then merge the PR as normal.
 
@@ -92,11 +107,11 @@ git commit -m "chore: restore local changes after template sync"
 ```
 
 > [!TIP]
-> If you find yourself editing the same file after every sync PR, switch to Option A and add it to `.templatesyncignore`.
+> Restoring a file after a merge holds only until the next sync. Add it to `.templatesyncignore` in the same commit.
 
 ### Excluding files from sync
 
-Files listed in [`.templatesyncignore`](../../.templatesyncignore) are never touched by the sync PR, even if they changed upstream.
+Files listed in [`.templatesyncignore`](../../.templatesyncignore) are skipped by every run that starts with the entry in place.
 
 The syntax follows `.gitignore` glob patterns. To exclude an additional file or directory, add a line:
 
@@ -108,28 +123,27 @@ path/to/my-file.json
 
 Files already excluded by default:
 
-| Path                                                                                    | Reason                                                                   |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `custom_components/`                                                                    | Your integration code                                                    |
-| `tests/`                                                                                | Test files reference your domain (set by `initialize.sh`)                |
-| `pyproject.toml`                                                                        | Your package metadata and tool settings                                  |
-| `requirements.txt`                                                                      | Your integration's PyPI dependencies (managed alongside `manifest.json`) |
-| `.vscode/launch.json`, `.vscode/tasks.json`                                             | Your own debug configurations and tasks                                  |
-| `README.md`, `LICENSE`, etc.                                                            | Replaced by `initialize.sh`                                              |
-| `AGENTS.md`, `CLAUDE.md`                                                                | Contain domain-specific references                                       |
-| `AI_POLICY.md`, `.github/pull_request_template.md`                                      | Project-specific governance and contribution process                     |
-| `.github/CODEOWNERS`, `.github/FUNDING.yml`, `.github/COPILOT_CODING_AGENT.md`          | Per-project GitHub settings                                              |
-| `config/`                                                                               | Local HA instance (credentials, test data)                               |
-| `docs/`                                                                                 | Your project documentation                                               |
-| `script/hooks/`, `.devcontainer/hooks/`                                                 | Your hook scripts                                                        |
-| `.devcontainer/project-feature/`                                                        | Your project's dev container additions, such as required extensions      |
-| `.devcontainer/.env`                                                                    | Your HA_VERSION pin and DevContainer settings                            |
-| `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt      |
-| `.github/workflows/template-sync.yml`                                                   | Sync workflow itself                                                     |
-| `uv.lock`                                                                               | Your pinned dependency lockfile                                          |
-
-> [!TIP]
-> If a file keeps causing conflicts in every sync PR, add it to `.templatesyncignore` instead of resolving the conflict every week.
+| Path                                                                                    | Reason                                                                                          |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `custom_components/`                                                                    | Your integration code                                                                           |
+| `tests/`                                                                                | Test files reference your domain (set by `initialize.sh`)                                       |
+| `pyproject.toml`                                                                        | Your package metadata and tool settings                                                         |
+| `requirements.txt`                                                                      | Your integration's PyPI dependencies (managed alongside `manifest.json`)                        |
+| `.vscode/launch.json`, `.vscode/tasks.json`                                             | Your own debug configurations and tasks                                                         |
+| `README.md`, `LICENSE`, etc.                                                            | Replaced by `initialize.sh`                                                                     |
+| `AGENTS.md`, `CLAUDE.md`                                                                | Contain domain-specific references                                                              |
+| `AI_POLICY.md`, `.github/pull_request_template.md`                                      | Project-specific governance and contribution process                                            |
+| `.github/CODEOWNERS`, `.github/FUNDING.yml`, `.github/COPILOT_CODING_AGENT.md`          | Per-project GitHub settings                                                                     |
+| `config/`                                                                               | Local HA instance (credentials, test data)                                                      |
+| `docs/`                                                                                 | Your project documentation                                                                      |
+| `script/hooks/`, `.devcontainer/hooks/`                                                 | Your hook scripts                                                                               |
+| `.devcontainer/project-feature/`                                                        | Your project's dev container additions, such as required extensions                             |
+| `.markdownignore`                                                                       | Markdown that Prettier and markdownlint skip, such as an MDX docs site                          |
+| `.claude/settings.project.json`                                                         | Your project's own Claude Code allow rules, added to `.claude/settings.local.json` by bootstrap |
+| `.devcontainer/.env`                                                                    | Your HA_VERSION pin and DevContainer settings                                                   |
+| `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt                             |
+| `.github/workflows/template-sync.yml`                                                   | Sync workflow itself                                                                            |
+| `uv.lock`                                                                               | Your pinned dependency lockfile                                                                 |
 
 `.gitignore` is synced, so an ignore pattern only your integration needs does not belong there — the next sync removes it. Put it into `.git/info/exclude`, which Git reads like a `.gitignore` but never commits, or propose it upstream when every integration would need it.
 
@@ -137,7 +151,7 @@ Files already excluded by default:
 
 The blueprint tracks the current Home Assistant release, so a sync PR can raise the version your tooling targets. Your integration code and `hacs.json` are never synced, which means your minimum Home Assistant version only changes when you change it.
 
-`requirements_test.txt` is synced, and `pytest-homeassistant` in it is tied to one Home Assistant release. If your integration stays on an older release, the pinned plugin no longer matches your `hacs.json`, tests fail, and `script/ha-version-sync` reports a mismatch. To keep control of the pin, add the file to `.templatesyncignore` and set the plugin to the release matching your minimum version:
+`requirements_test.txt` is synced, and `pytest-homeassistant` in it is tied to one Home Assistant release, usually newer than your minimum. The minimum environment installs the plugin release of the Home Assistant version in `hacs.json` instead, so the tests run against your minimum, and `script/ha-version-sync` only fails when the pin is older than that minimum. When the plugin release of your minimum does not install beside the rest of the synced `requirements_test.txt`, `script/setup/bootstrap` stops rather than build a minimum environment the tests cannot run in. Then either raise the minimum in `hacs.json`, or keep the pin yourself: add the file to `.templatesyncignore` and set the plugin to the release matching your minimum version:
 
 ```text
 requirements_test.txt
@@ -145,18 +159,31 @@ requirements_test.txt
 
 `pytest-homeassistant` starts at Home Assistant 2026.11. Below that, keep its predecessor `pytest-homeassistant-custom-component` (its last release, 0.13.375, matches 2026.10) and the `pytest_homeassistant_custom_component` imports in your tests; `script/ha-version-sync` checks either. The synced skills and instructions describe the 2026.11 APIs, and some of them break an older Home Assistant: return `True` from `async_setup_entry`, `async_unload_entry` and `async_migrate_entry` instead of nothing, unload with `async_unload_platforms`, and keep the climate and water heater temperature names without the `native_` prefix. The installed Home Assistant source decides (`haci-modern-apis`).
 
+`script/ha-version-sync` also fails when `hacs.json` is below the oldest Home Assistant the synced scripts and agent guidance support, which the blueprint raises only when one of its changes needs it; the sync pull request that raises it fails and says why. To stay below it knowingly, accept that floor in `.config/mise/conf.d/project.toml`, which template sync never touches:
+
+```toml
+[env]
+HA_BLUEPRINT_FLOOR_ACCEPTED = "2026.11"
+```
+
+The value has to name the current floor, so when the blueprint raises it again, the check fails again and asks.
+
+Below 2026.11 there is no built-in Marketplace, and `script/setup/setup` installs no HACS into the development
+instance. Where you need it there, install it from `script/hooks/setup/setup.post.sh`.
+
 Moving up later needs the minimum in `hacs.json` and the plugin pin raised together. Since Home Assistant 2026.9, schemas use `probatio` instead of `voluptuous`. Existing `import voluptuous as vol` code keeps working at runtime because Home Assistant aliases it, and only the type checker complains. Switching to `import probatio` is optional, and it is only needed for probatio-only features such as dataclass schemas.
 
 ### Opting out of template sync entirely
 
-If you don't want automatic update PRs at all, simply delete the two files:
+If you don't want automatic update PRs at all, simply delete these files:
 
 ```bash
 rm .github/workflows/template-sync.yml
+rm .github/workflows/template-sync-manual-steps.yml
 rm .templatesyncignore
 ```
 
-That's it. No workflow runs, no PRs, no noise. You can still pull upstream changes manually at any time by comparing your repository against `janmilinds/ha-defa-balancer`.
+That's it. No workflow runs, no PRs, no noise. You can still pull upstream changes manually at any time by comparing your repository against `jpawlowski/ha-integration-blueprint`.
 
 ---
 
@@ -215,7 +242,6 @@ Values in `.env.local` always win over `.env`. Both files use standard shell var
 
 ```bash
 HA_VERSION=beta
-HA_INSTALL_HACS=1
 APT_UPDATE=0
 ```
 
@@ -228,8 +254,8 @@ such as `HA_VERSION` and `HA_ENVS`, take effect with the next `script/setup/boot
 | ----------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HA_VERSION`      | `minimum` | `latest` or `beta`: the environment bootstrap builds and activates instead of `minimum`. One particular release is pinned by hand: `script/ha-env add custom`.      |
 | `HA_ENVS`         | `minimum` | Home Assistant environments bootstrap installs, e.g. `minimum latest beta` — see [Testing against a newer Home Assistant](#testing-against-a-newer-home-assistant). |
-| `HA_INSTALL_HACS` | `1`       | Set to `0` to skip HACS installation (speeds up first-time setup). Ignored from Home Assistant 2026.11, which ships HACS as the built-in Marketplace.               |
 | `APT_UPDATE`      | `0`       | Set to `1` to run `apt-get update && apt-get upgrade` during setup.                                                                                                 |
+| `BOOTSTRAP_HOOKS` | unset     | Set to `1` to install the git hooks from a linked worktree too. Without it bootstrap skips them there, because every checkout of the repository shares them.        |
 
 ### Scope limitations
 
@@ -243,17 +269,27 @@ For feature versions (Python, Node.js) or Python runtime flags (`PYTHONASYNCIODE
 Scripts under `script/` are also outside this scope — they read the **process** environment and never source these
 files. Variables that steer them belong in a hook script (see [Hook Scripts](#hook-scripts)):
 
-| Variable            | Default                 | Description                                                                                |
-| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `HA_DEV_TOKEN`      | `1`                     | Set to `0` so `script/develop` does not mint the access token `script/ha` uses.            |
-| `HA_DEV_TOKEN_DAYS` | `30`                    | Lifetime of that token in days. It is rotated automatically once fewer than 7 days remain. |
-| `HA_URL`            | `http://127.0.0.1:8123` | Which instance `script/ha` talks to.                                                       |
-| `HA_TOKEN`          | the seeded token file   | Authenticate `script/ha` as someone else, e.g. against a real installation.                |
+| Variable            | Default                              | Description                                                                                                     |
+| ------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `HA_DEV_TOKEN`      | `1`                                  | Set to `0` so `script/develop` does not mint the access token `script/ha` uses.                                 |
+| `HA_DEV_TOKEN_DAYS` | `30`                                 | Lifetime of that token in days. It is rotated automatically once fewer than 7 days remain.                      |
+| `HA_DEV_USER`       | `dev`                                | The owner account created on a config directory with no user yet, so the token can be minted. `0` turns it off. |
+| `HA_PORT`           | `8123`, else next free               | Exactly this HTTP port; the start fails when it is taken.                                                       |
+| `HA_DEBUGPY_PORT`   | `5678`, else next free               | The same for debugpy.                                                                                           |
+| `HA_URL`            | the recorded port                    | Which instance `script/ha` talks to.                                                                            |
+| `HA_TOKEN`          | the seeded token file, loopback only | Authenticate `script/ha` as someone else, e.g. against a real installation.                                     |
 
 ```bash
 # script/hooks/develop.pre.sh
 export HA_DEV_TOKEN=0
 ```
+
+On a config directory that has no user yet — a fresh checkout, a cloud session, after `script/setup/reset` — the
+first start creates the owner account `dev` and marks the onboarding done, so nobody has to click through it. Its
+password is random and stored in `config/.storage/dev_password`. `script/develop` prints the login as first created
+before it starts Home Assistant, but not into a pipe or a captured log, and not when `AI_AGENT` or `CLAUDECODE` marks
+the caller as an agent. That is best effort: an agent without those variables, or one that can read your terminal, can
+see it. A config directory that already has a user never gets a second one.
 
 The token itself lives in `config/.storage/dev_access_token` (mode `0600`), next to the Home Assistant auth store it
 belongs to — gitignored, excluded from template sync, and removed by `script/setup/reset` along with that store.

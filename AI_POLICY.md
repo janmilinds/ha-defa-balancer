@@ -6,7 +6,7 @@ knowledge to build them.
 
 ## Scope
 
-Home Assistant custom integrations, commonly distributed through the Marketplace or HACS, are community projects. They are not part of
+Home Assistant custom integrations, commonly distributed through the Marketplace, are community projects. They are not part of
 Home Assistant Core and are not automatically subject to the contribution rules of the Open Home Foundation (OHF).
 Core policies may still provide valuable guidance, but this project does not assume that every restriction appropriate
 for Core is also appropriate for an independently maintained community integration.
@@ -22,7 +22,7 @@ useful, inspectable attempt to solve a community problem over requiring that eve
 without AI.
 
 AI assistance does not by itself determine software quality. Handwritten and AI-generated code are held to the same
-automated checks and architectural standards provided by this blueprint.
+automated checks and architectural standards this repository takes from the integration blueprint.
 
 ## Transparency enables informed decisions
 
@@ -44,7 +44,7 @@ that the code is low quality.
 ## Maintainer responsibility
 
 Maintainers are encouraged to understand and oversee as much of their integration as reasonably possible, especially
-when distributing it through the Marketplace or HACS. They remain responsible for honestly documenting what they have and have not
+when distributing it through the Marketplace. They remain responsible for honestly documenting what they have and have not
 reviewed or tested, responding to safety and security concerns, and avoiding unsupported claims about reliability.
 
 Where complete manual review is impractical, stronger indirect safeguards become more important. These include focused
@@ -136,8 +136,9 @@ The Marketplace catalog, [hacs/default](https://github.com/hacs/default), is run
 OHF policy does not govern it; follow that repository's own rules, and see
 `haci-marketplace` for how the submission is prepared.
 
-## Purpose of this blueprint
+## Purpose of the structure
 
-This blueprint helps both humans and AI agents work at a useful level of abstraction. Its prescribed architecture,
-small modules, type hints, validation scripts, and Home Assistant patterns are intended to make generated code easier
-to inspect and verify. They are safeguards, not a guarantee of correctness or a substitute for transparent maintenance.
+The structure this repository takes from the integration blueprint helps both humans and AI agents work at a useful
+level of abstraction. Its prescribed architecture, small modules, type hints, validation scripts, and Home Assistant
+patterns are intended to make generated code easier to inspect and verify. They are safeguards, not a guarantee of
+correctness or a substitute for transparent maintenance.

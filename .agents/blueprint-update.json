@@ -6,5 +6,9 @@
     "owner": "janmilinds",
     "repository": "ha-defa-balancer",
     "author": "Jan Lindström"
-  }
+  },
+  "skipped": [
+    "built-on-topic",
+    "user-docs-mapping"
+  ]
 }

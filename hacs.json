@@ -3,6 +3,5 @@
   "zip_release": true,
   "filename": "defa_balancer.zip",
   "hide_default_branch": true,
-  "homeassistant": "2026.11.0",
-  "hacs": "2.0.5"
+  "homeassistant": "2026.11.0"
 }

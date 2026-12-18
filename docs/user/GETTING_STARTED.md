@@ -20,6 +20,8 @@ The integration is designed to work with DEFA Balancer devices that broadcast th
 2. Search for "DEFA Balancer"
 3. Select **Download**
 
+An installation made through HACS earlier carries over to the Marketplace on its own.
+
 ### Manual Installation
 
 1. Download `defa_balancer.zip` from the latest release on the [releases page](https://github.com/janmilinds/ha-defa-balancer/releases)
