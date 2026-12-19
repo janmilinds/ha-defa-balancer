@@ -16,6 +16,7 @@ from .const import (
     CONF_BLUETOOTH_ADDRESS,
     CONF_RELAY_SOURCE,
     CONF_SERIAL,
+    DATA_PACKET_COUNT,
     DEFAULT_MULTICAST_GROUP,
     DEFAULT_MULTICAST_PORT,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
@@ -63,7 +64,10 @@ def _delete_orphaned_issues(hass: HomeAssistant) -> None:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> None:
-    """Move a version 1 entry to serial-based unique IDs, and drop the settings no release let the user change."""
+    """Move a version 1 entry to serial-based unique IDs, and drop what version 2 no longer has.
+
+    That is the packet count sensor, and the settings no release let the user change.
+    """
     if entry.version != 1:
         return
 
@@ -75,7 +79,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: DEFABalancerConfigEntr
     def _migrate(entity: er.RegistryEntry) -> dict[str, Any] | None:
         if not entity.unique_id.startswith(old_prefix):
             return None
-        new_unique_id = new_prefix + entity.unique_id.removeprefix(old_prefix)
+        key = entity.unique_id.removeprefix(old_prefix)
+        if key == DATA_PACKET_COUNT:
+            LOGGER.debug("Removing %s, the packet count sensor no longer exists", entity.entity_id)
+            registry.async_remove(entity.entity_id)
+            return None
+        new_unique_id = f"{new_prefix}{key}"
         if taken := registry.async_get_entity_id(entity.domain, DOMAIN, new_unique_id):
             LOGGER.warning(
                 "Removing %s, which already held unique ID %s, to keep %s", taken, new_unique_id, entity.entity_id

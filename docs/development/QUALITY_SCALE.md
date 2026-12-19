@@ -55,7 +55,7 @@
 - [ ] `dynamic-devices` — N/A: single device per config entry; additional devices added via new config entries
 - [x] `entity-category` — Diagnostic sensors use `EntityCategory.DIAGNOSTIC`; measurement sensors have no category (correct)
 - [x] `entity-device-class` — `SensorDeviceClass.CURRENT` and `SensorDeviceClass.POWER` used appropriately
-- [x] `entity-disabled-by-default` — Firmware and packet count diagnostic sensors disabled by default
+- [x] `entity-disabled-by-default` — Firmware diagnostic sensor disabled by default
 - [x] `entity-translations` — All entities have translation keys in `translations/en.json`
 - [x] `exception-translations` — `ConfigEntryNotReady(translation_key="device_unreachable")` uses translated exception
 - [x] `icon-translations` — `icons.json` maps translation keys to MDI icons for all entities

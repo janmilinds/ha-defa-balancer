@@ -219,9 +219,6 @@
       "firmware": {
         "name": "Fastvare"
       },
-      "packet_count": {
-        "name": "Pakkeantall"
-      },
       "connection": {
         "name": "Tilkobling",
         "state": {

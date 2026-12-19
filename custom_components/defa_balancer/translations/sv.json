@@ -219,9 +219,6 @@
       "firmware": {
         "name": "Firmware"
       },
-      "packet_count": {
-        "name": "Paketantal"
-      },
       "connection": {
         "name": "Anslutning",
         "state": {

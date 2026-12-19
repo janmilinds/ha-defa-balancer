@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from custom_components.defa_balancer.const import CONNECTIONS, DATA_CONNECTION, DATA_FIRMWARE, DATA_PACKET_COUNT
+from custom_components.defa_balancer.const import CONNECTIONS, DATA_CONNECTION, DATA_FIRMWARE
 from custom_components.defa_balancer.entity import DEFABalancerEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
@@ -20,12 +20,6 @@ DIAGNOSTIC_ENTITY_DESCRIPTIONS = (
     DEFABalancerDiagnosticSensorEntityDescription(
         key=DATA_FIRMWARE,
         translation_key="firmware",
-        entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
-    ),
-    DEFABalancerDiagnosticSensorEntityDescription(
-        key=DATA_PACKET_COUNT,
-        translation_key="packet_count",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
