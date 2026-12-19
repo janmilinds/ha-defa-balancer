@@ -74,13 +74,13 @@ After successful setup, the integration creates:
 
 | Entity      | Unit | Description                      |
 | ----------- | ---- | -------------------------------- |
-| L1 Current  | A    | Phase 1 current                  |
-| L2 Current  | A    | Phase 2 current                  |
-| L3 Current  | A    | Phase 3 current                  |
-| L1 Power    | W    | Phase 1 power, estimated         |
-| L2 Power    | W    | Phase 2 power, estimated         |
-| L3 Power    | W    | Phase 3 power, estimated         |
-| Total Power | W    | Combined power across all phases |
+| L1 current  | A    | Phase 1 current                  |
+| L2 current  | A    | Phase 2 current                  |
+| L3 current  | A    | Phase 3 current                  |
+| L1 power    | W    | Phase 1 power, estimated         |
+| L2 power    | W    | Phase 2 power, estimated         |
+| L3 power    | W    | Phase 3 power, estimated         |
+| Total power | W    | Combined power across all phases |
 
 The diagnostic **Connection** sensor shows how the Balancer is connected: over the local network, through a relay, or over Bluetooth.
 
@@ -135,7 +135,7 @@ automation:
 1. Go to **Settings** → **Devices & Services** → **Helpers**
 2. Click **+ Create Helper** → **Template Sensor**
 3. Click **Sensor**
-4. Set name to e.g. "Total Power (kW)"
+4. Set name to e.g. "Total power (kW)"
 5. In State use the following template:
 
    ```yaml

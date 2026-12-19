@@ -149,7 +149,7 @@ For accurate active power and energy, use a device built to measure them, such a
 You can customize individual entity properties via the Home Assistant UI:
 
 1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity (e.g., "Balancer L1 Current")
+2. Find and click the entity (e.g., "Balancer L1 current")
 3. Click the settings icon
 4. Modify:
    - **Entity ID** - Unique identifier (used in automations)
@@ -174,16 +174,16 @@ The integration creates the following sensors for each DEFA Balancer:
 
 ### Per-Phase Sensors
 
-- **L1 Current** (A) - Amperage on phase 1
-- **L2 Current** (A) - Amperage on phase 2
-- **L3 Current** (A) - Amperage on phase 3
-- **L1 Power** (W) - Estimated power on phase 1 (current × phase voltage)
-- **L2 Power** (W) - Estimated power on phase 2 (current × phase voltage)
-- **L3 Power** (W) - Estimated power on phase 3 (current × phase voltage)
+- **L1 current** (A) - Amperage on phase 1
+- **L2 current** (A) - Amperage on phase 2
+- **L3 current** (A) - Amperage on phase 3
+- **L1 power** (W) - Estimated power on phase 1 (current × phase voltage)
+- **L2 power** (W) - Estimated power on phase 2 (current × phase voltage)
+- **L3 power** (W) - Estimated power on phase 3 (current × phase voltage)
 
 ### Total Sensor
 
-- **Total Power** (W) - Sum of L1, L2, and L3 power
+- **Total power** (W) - Sum of L1, L2, and L3 power
 
 The power sensors are estimates of apparent power, not measured active power — see [Power calculation](#power-calculation).
 
