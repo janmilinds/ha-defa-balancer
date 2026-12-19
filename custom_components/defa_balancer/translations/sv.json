@@ -178,7 +178,7 @@
   "issues": {
     "device_unreachable": {
       "title": "Enheten kan inte nås",
-      "description": "DEFA Balancer har slutat skicka data till Home Assistant. Kontrollera följande:\n- Enheten är påslagen\n- Enheten är ansluten till nätverket\n- Enheten är i samma subnät/VLAN som Home Assistant\n- Multicast UDP-trafik blockeras inte\n- Starta om enheten genom att stänga av och slå på strömmen\n\nEn laddstation som är ansluten till Balancern tar över dess nätverksdata. Anslut då Balancern till Home Assistant via Bluetooth med **Konfigurera om** på integrationssidan för DEFA Balancer. Det kräver en Bluetooth-adapter eller Bluetooth-proxy som kan ansluta till enheter.\n\nProblemet försvinner automatiskt när data börjar komma in igen."
+      "description": "DEFA Balancer har slutat skicka data till Home Assistant. Kontrollera följande:\n- Enheten är påslagen\n- Enheten är ansluten till nätverket\n- Enheten är i samma nätverk som Home Assistant\n- Routern och brandväggen tillåter multicast-trafik på UDP-port 57082\n- Starta om enheten genom att stänga av och slå på strömmen\n\nEn laddstation som är ansluten till Balancern tar över dess nätverksdata. Anslut då Balancern till Home Assistant via Bluetooth med **Konfigurera om** på integrationssidan för DEFA Balancer. Det kräver en Bluetooth-adapter eller Bluetooth-proxy som kan ansluta till enheter.\n\nProblemet försvinner automatiskt när data börjar komma in igen."
     },
     "device_unreachable_bluetooth": {
       "title": "Enheten kan inte nås",

@@ -178,7 +178,7 @@
   "issues": {
     "device_unreachable": {
       "title": "Device unreachable",
-      "description": "The DEFA Balancer has stopped sending data to Home Assistant. Check the following:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked\n- Restart the device by turning its power off and on\n\nA charging station connected to the Balancer takes its network data. Then connect the Balancer to Home Assistant over Bluetooth with **Reconfigure** on the DEFA Balancer integration page. This needs a Bluetooth adapter or proxy that can connect to devices.\n\nThe issue will clear automatically after data starts arriving again."
+      "description": "The DEFA Balancer has stopped sending data to Home Assistant. Check the following:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same network as Home Assistant\n- Your router and firewall allow multicast traffic on UDP port 57082\n- Restart the device by turning its power off and on\n\nA charging station connected to the Balancer takes its network data. Then connect the Balancer to Home Assistant over Bluetooth with **Reconfigure** on the DEFA Balancer integration page. This needs a Bluetooth adapter or proxy that can connect to devices.\n\nThe issue will clear automatically after data starts arriving again."
     },
     "device_unreachable_bluetooth": {
       "title": "Device unreachable",
