@@ -170,6 +170,9 @@
     },
     "bluetooth_unavailable": {
       "message": "Bluetooth er ikke satt opp i Home Assistant, så Balanceren kan ikke nås."
+    },
+    "bluetooth_out_of_range": {
+      "message": "Ingen Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter, ser DEFA Balancer – kontroller at enheten er påslått og innenfor rekkevidde."
     }
   },
   "issues": {
@@ -184,6 +187,10 @@
     "device_unreachable_relay": {
       "title": "Enheten er ikke tilgjengelig",
       "description": "DEFA Balancer har sluttet å sende data til Home Assistant via reléet **{relay}**. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Reléet kjører og er på samme nettverk som Balanceren\n- Reléet sender til Home Assistant på UDP-port 57082\n- Brannmuren din tillater UDP-port 57082 fra reléet til Home Assistant\n- Start enheten på nytt ved å slå strømmen av og på\n\nHvis Balanceren er flyttet til et annet nettverk, endrer du tilkoblingen med **Rekonfigurer** på integrasjonssiden for DEFA Balancer.\n\nEn ladestasjon som er koblet til Balanceren, tar over nettverksdataene dens. Koble da Balanceren til Home Assistant via Bluetooth med **Rekonfigurer** på integrasjonssiden for DEFA Balancer. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
+    },
+    "bluetooth_unavailable": {
+      "title": "Bluetooth er ikke satt opp",
+      "description": "DEFA Balancer **{serial}** er koblet til via Bluetooth, men Bluetooth er ikke satt opp i Home Assistant. Gjør ett av følgende:\n- Sett opp integrasjonen **Bluetooth** med en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter\n- Koble til Balanceren via nettverket med **Rekonfigurer** på integrasjonssiden for DEFA Balancer\n\nProblemet fjernes automatisk når ett av punktene er gjort."
     }
   },
   "entity": {

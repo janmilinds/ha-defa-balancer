@@ -170,6 +170,9 @@
     },
     "bluetooth_unavailable": {
       "message": "Bluetooth is not set up in Home Assistant, so the Balancer cannot be reached."
+    },
+    "bluetooth_out_of_range": {
+      "message": "No Bluetooth adapter or proxy that can connect to devices sees the DEFA Balancer – check the device is powered on and within range."
     }
   },
   "issues": {
@@ -184,6 +187,10 @@
     "device_unreachable_relay": {
       "title": "Device unreachable",
       "description": "The DEFA Balancer has stopped sending data to Home Assistant through the relay at **{relay}**. Check the following:\n- Device is powered on\n- Device is connected to the network\n- The relay is running and on the same network as the Balancer\n- The relay sends to Home Assistant on UDP port 57082\n- Your firewall allows UDP port 57082 from the relay to Home Assistant\n- Restart the device by turning its power off and on\n\nIf the Balancer has moved to another network, change its connection with **Reconfigure** on the DEFA Balancer integration page.\n\nA charging station connected to the Balancer takes its network data. Then connect the Balancer to Home Assistant over Bluetooth with **Reconfigure** on the DEFA Balancer integration page. This needs a Bluetooth adapter or proxy that can connect to devices.\n\nThe issue will clear automatically after data starts arriving again."
+    },
+    "bluetooth_unavailable": {
+      "title": "Bluetooth is not set up",
+      "description": "The DEFA Balancer **{serial}** is connected over Bluetooth, but Bluetooth is not set up in Home Assistant. Do one of the following:\n- Set up the **Bluetooth** integration with an adapter or proxy that can connect to devices\n- Connect the Balancer over the network with **Reconfigure** on the DEFA Balancer integration page\n\nThe issue will clear automatically after either is done."
     }
   },
   "entity": {

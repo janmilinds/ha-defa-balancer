@@ -38,12 +38,13 @@ from custom_components.defa_balancer.coordinator import BluetoothBalancerListene
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_FIRMWARE, FAKE_RELAY_IP, FAKE_SERIAL
 
 FAKE_ADDRESS = "AA:BB:CC:DD:EE:FF"
 OTHER_ADDRESS = "11:22:33:44:55:66"
 
+_INIT = "custom_components.defa_balancer"
 _API = "custom_components.defa_balancer.api.bluetooth"
 _PROBE = "custom_components.defa_balancer.config_flow_handler.validators.bluetooth"
 _FLOW = "custom_components.defa_balancer.config_flow_handler.config_flow"
@@ -126,6 +127,7 @@ def _reset_fake_clients() -> Generator[None]:
     with (
         patch(f"{_PROBE}.bluetooth.async_last_service_info", return_value=None),
         patch(f"{_BT_FLOW}.bluetooth.async_scanner_count", return_value=1),
+        patch(f"{_INIT}.bluetooth.async_address_present", return_value=True),
     ):
         yield
 
@@ -560,20 +562,72 @@ async def test_setup_uses_the_bluetooth_listener(hass: HomeAssistant, enable_cus
     assert _FakeClient.instances[0].disconnected
 
 
-@pytest.mark.unit
-async def test_setup_retries_without_the_bluetooth_integration(
-    hass: HomeAssistant, enable_custom_integrations: None
-) -> None:
-    """A Bluetooth entry waits for the Bluetooth integration instead of falling back to UDP."""
+def _bluetooth_entry(hass: HomeAssistant) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN, data={CONF_SERIAL: FAKE_SERIAL, CONF_BLUETOOTH_ADDRESS: FAKE_ADDRESS}, unique_id=FAKE_SERIAL
     )
     entry.add_to_hass(hass)
-    with patch("custom_components.defa_balancer.UDPBalancerListener") as udp:
+    return entry
+
+
+@pytest.mark.unit
+async def test_setup_without_the_bluetooth_integration_raises_an_issue(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """A Bluetooth entry retries instead of falling back to UDP, and the issue goes away once Bluetooth is there."""
+    entry = _bluetooth_entry(hass)
+    issue_id = f"bluetooth_unavailable_{entry.entry_id}"
+    with patch(f"{_INIT}.UDPBalancerListener") as udp:
         await hass.config_entries.async_setup(entry.entry_id)
 
     assert entry.state is ConfigEntryState.SETUP_RETRY
     udp.assert_not_called()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_placeholders == {"serial": FAKE_SERIAL}
+
+    hass.config.components.add("bluetooth")
+    with patch(f"{_INIT}.bluetooth.async_address_present", return_value=False):
+        await hass.config_entries.async_reload(entry.entry_id)
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.unit
+async def test_moving_back_to_the_network_clears_the_bluetooth_issue(
+    hass: HomeAssistant, enable_custom_integrations: None, mock_api: Any
+) -> None:
+    """Reconfiguring the entry onto the network is the issue's other way out."""
+    entry = _bluetooth_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    issue_id = f"bluetooth_unavailable_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    hass.config_entries.async_update_entry(entry, data={CONF_SERIAL: FAKE_SERIAL})
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.unit
+async def test_setup_retries_at_once_when_no_adapter_sees_the_balancer(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """Out of range, setup leaves the waiting to Home Assistant's retries instead of holding the first packet wait."""
+    hass.config.components.add("bluetooth")
+    entry = _bluetooth_entry(hass)
+    with (
+        patch(f"{_INIT}.bluetooth.async_address_present", return_value=False) as present,
+        patch(f"{_INIT}.BluetoothBalancerListener") as listener,
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.error_reason_translation_key == "bluetooth_out_of_range"
+    present.assert_called_once_with(hass, FAKE_ADDRESS, connectable=True)
+    listener.assert_not_called()
 
 
 @pytest.mark.unit

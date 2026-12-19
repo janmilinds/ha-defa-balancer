@@ -3,6 +3,7 @@
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from homeassistant.components import bluetooth
 from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
@@ -10,6 +11,7 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    BLUETOOTH_DOCS_URL,
     CONF_BLUETOOTH_ADDRESS,
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
@@ -20,6 +22,7 @@ from .const import (
     DEFAULT_MULTICAST_PORT,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
+    ISSUE_ID_BLUETOOTH_UNAVAILABLE_PREFIX,
     LOGGER,
 )
 from .coordinator import (
@@ -98,11 +101,32 @@ async def async_setup_entry(
 
 
 def _create_listener(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> BufferedBalancerListener:
-    """Return the listener for the entry's route: Bluetooth when it has an address, UDP otherwise."""
-    if address := entry.data.get(CONF_BLUETOOTH_ADDRESS):
-        if "bluetooth" not in hass.config.components:
-            raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="bluetooth_unavailable")
-        return BluetoothBalancerListener(hass, entry, address, entry.data.get(CONF_SERIAL) or entry.unique_id or "")
+    """Return the listener for the entry's route: Bluetooth when it has an address, UDP otherwise.
+
+    Raises ConfigEntryNotReady when the route is Bluetooth and the Balancer cannot be connected to now.
+    """
+    address: str | None = entry.data.get(CONF_BLUETOOTH_ADDRESS)
+    serial: str = entry.data.get(CONF_SERIAL) or entry.unique_id or ""
+    issue_id = f"{ISSUE_ID_BLUETOOTH_UNAVAILABLE_PREFIX}_{entry.entry_id}"
+    if address and "bluetooth" not in hass.config.components:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            config_entry_id=entry.entry_id,
+            is_fixable=False,
+            learn_more_url=BLUETOOTH_DOCS_URL,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="bluetooth_unavailable",
+            translation_placeholders={"serial": serial},
+        )
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="bluetooth_unavailable")
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    if address:
+        if not bluetooth.async_address_present(hass, address, connectable=True):
+            raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="bluetooth_out_of_range")
+        return BluetoothBalancerListener(hass, entry, address, serial)
     return UDPBalancerListener(
         hass,
         multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
