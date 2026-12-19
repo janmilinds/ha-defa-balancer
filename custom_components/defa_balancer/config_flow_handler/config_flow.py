@@ -8,15 +8,11 @@ import probatio
 
 from custom_components.defa_balancer.const import (
     CONF_BLUETOOTH_ADDRESS,
-    CONF_MULTICAST_GROUP,
-    CONF_MULTICAST_PORT,
     CONF_RELAY_SOURCE,
     CONF_ROUTE_KEYS,
     CONF_SERIAL,
-    CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
     DEFAULT_MULTICAST_PORT,
-    DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
     SCAN_TIMEOUT_INITIAL,
     SCAN_TIMEOUT_RETRY,
@@ -44,7 +40,7 @@ def _valid_relay_source(value: str) -> bool:
 class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAIN):
     """Handle DEFA Balancer config flow."""
 
-    VERSION = 1
+    VERSION = 2
 
     def __init__(self) -> None:
         """Initialize config flow state."""
@@ -159,10 +155,7 @@ class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAI
             await self.async_set_unique_id(serial)
             self._abort_if_unique_id_configured(description_placeholders={"serial": serial})
             data: dict[str, Any] = {
-                CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
-                CONF_MULTICAST_PORT: DEFAULT_MULTICAST_PORT,
                 CONF_SERIAL: serial,
-                CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_SECONDS,
             }
             if self._relay_source:
                 data[CONF_RELAY_SOURCE] = self._relay_source

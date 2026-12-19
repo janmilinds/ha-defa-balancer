@@ -19,7 +19,7 @@
 - [x] `docs-installation-instructions` — `docs/user/GETTING_STARTED.md` provides Marketplace and manual installation steps
 - [x] `docs-removal-instructions` — `docs/user/CONFIGURATION.md` includes removal and uninstall instructions
 - [x] `entity-event-setup` — The entry's listener subscribes to the shared socket in `async_setup_entry` and unsubscribes through an `entry.async_on_unload` callback; entities use coordinator subscription via `CoordinatorEntity`
-- [x] `entity-unique-id` — Unique ID = `{entry_id}_{description.key}`, set in base entity
+- [x] `entity-unique-id` — Unique ID = `{serial}_{description.key}`, set in base entity
 - [x] `has-entity-name` — `_attr_has_entity_name = True` in `DEFABalancerEntity`
 - [x] `runtime-data` — `DEFABalancerData` dataclass stored on `entry.runtime_data`
 - [x] `test-before-configure` — Config flow scans for UDP multicast packets, listens through the relay, or reads the serial and waits for measurements over Bluetooth, before creating the entry

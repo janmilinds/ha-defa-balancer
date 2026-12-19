@@ -12,16 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.defa_balancer.api import BalancerPacket
-from custom_components.defa_balancer.const import (
-    CONF_MULTICAST_GROUP,
-    CONF_MULTICAST_PORT,
-    CONF_SERIAL,
-    CONF_UPDATE_INTERVAL,
-    DEFAULT_MULTICAST_GROUP,
-    DEFAULT_MULTICAST_PORT,
-    DEFAULT_UPDATE_INTERVAL_SECONDS,
-    DOMAIN,
-)
+from custom_components.defa_balancer.const import CONF_SERIAL, DEFAULT_UPDATE_INTERVAL_SECONDS, DOMAIN
 from custom_components.defa_balancer.coordinator import DEFABalancerDataUpdateCoordinator
 from custom_components.defa_balancer.coordinator.listeners import MockBalancerListener
 from custom_components.defa_balancer.data import DEFABalancerConfigEntry
@@ -58,10 +49,7 @@ def mock_config_entry() -> dict[str, Any]:
     """Return a minimal config entry data dict."""
     return {
         CONF_NAME: "DEFA Balancer",
-        CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
-        CONF_MULTICAST_PORT: DEFAULT_MULTICAST_PORT,
         CONF_SERIAL: FAKE_SERIAL,
-        CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_SECONDS,
     }
 
 
@@ -126,7 +114,9 @@ async def coordinator(
 @pytest.fixture
 def config_entry(mock_config_entry: dict[str, Any]) -> MockConfigEntry:
     """Return a config entry for this integration, not yet added to hass."""
-    return MockConfigEntry(domain=DOMAIN, title="DEFA Balancer", unique_id=FAKE_SERIAL, data=mock_config_entry)
+    return MockConfigEntry(
+        domain=DOMAIN, title="DEFA Balancer", unique_id=FAKE_SERIAL, data=mock_config_entry, version=2
+    )
 
 
 @pytest.fixture

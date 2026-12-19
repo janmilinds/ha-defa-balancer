@@ -1,23 +1,21 @@
 """Set up DEFA Balancer integration."""
 
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import bluetooth
 from homeassistant.const import Platform
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     BLUETOOTH_DOCS_URL,
     CONF_BLUETOOTH_ADDRESS,
-    CONF_MULTICAST_GROUP,
-    CONF_MULTICAST_PORT,
     CONF_RELAY_SOURCE,
     CONF_SERIAL,
-    CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
     DEFAULT_MULTICAST_PORT,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
@@ -43,6 +41,8 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
 ]
 
+_VERSION_1_DEAD_KEYS = {"multicast_group", "multicast_port", "update_interval"}
+
 # This integration is configured via config entries only
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -60,6 +60,30 @@ def _delete_orphaned_issues(hass: HomeAssistant) -> None:
     for domain, issue_id in list(ir.async_get(hass).issues):
         if domain == DOMAIN and issue_id.startswith(prefix) and issue_id not in current:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> None:
+    """Move a version 1 entry to serial-based unique IDs, and drop the settings no release let the user change."""
+    if entry.version != 1:
+        return
+
+    registry = er.async_get(hass)
+    old_prefix = f"{entry.entry_id}_"
+    new_prefix = f"{entry.data[CONF_SERIAL]}_"
+
+    @callback
+    def _migrate(entity: er.RegistryEntry) -> dict[str, Any] | None:
+        if not entity.unique_id.startswith(old_prefix):
+            return None
+        new_unique_id = new_prefix + entity.unique_id.removeprefix(old_prefix)
+        if registry.async_get_entity_id(entity.domain, DOMAIN, new_unique_id):
+            registry.async_remove(entity.entity_id)
+            return None
+        return {"new_unique_id": new_unique_id}
+
+    await er.async_migrate_entries(hass, entry.entry_id, _migrate)
+    data = {key: value for key, value in entry.data.items() if key not in _VERSION_1_DEAD_KEYS}
+    hass.config_entries.async_update_entry(entry, data=data, version=2, minor_version=1)
 
 
 async def async_setup_entry(
@@ -85,7 +109,7 @@ async def async_setup_entry(
         hass=hass,
         logger=LOGGER,
         name=DOMAIN,
-        update_interval=timedelta(seconds=entry.data.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_SECONDS)),
+        update_interval=timedelta(seconds=DEFAULT_UPDATE_INTERVAL_SECONDS),
         listener=listener,
         config_entry=entry,
     )
@@ -106,7 +130,7 @@ def _create_listener(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> Buf
     Raises ConfigEntryNotReady when the route is Bluetooth and the Balancer cannot be connected to now.
     """
     address: str | None = entry.data.get(CONF_BLUETOOTH_ADDRESS)
-    serial: str = entry.data.get(CONF_SERIAL) or entry.unique_id or ""
+    serial: str = entry.data[CONF_SERIAL]
     issue_id = f"{ISSUE_ID_BLUETOOTH_UNAVAILABLE_PREFIX}_{entry.entry_id}"
     if address and "bluetooth" not in hass.config.components:
         ir.async_create_issue(
@@ -129,9 +153,9 @@ def _create_listener(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> Buf
         return BluetoothBalancerListener(hass, entry, address, serial)
     return UDPBalancerListener(
         hass,
-        multicast_group=entry.data.get(CONF_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP),
-        multicast_port=entry.data.get(CONF_MULTICAST_PORT, DEFAULT_MULTICAST_PORT),
-        serial=entry.data.get(CONF_SERIAL),
+        multicast_group=DEFAULT_MULTICAST_GROUP,
+        multicast_port=DEFAULT_MULTICAST_PORT,
+        serial=serial,
         relay_source=entry.data.get(CONF_RELAY_SOURCE),
     )
 

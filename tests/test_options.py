@@ -6,18 +6,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.defa_balancer.api import BalancerPacket
-from custom_components.defa_balancer.const import (
-    CONF_MULTICAST_GROUP,
-    CONF_MULTICAST_PORT,
-    CONF_PHASE_VOLTAGE,
-    CONF_SERIAL,
-    CONF_UPDATE_INTERVAL,
-    DATA_L1_POWER,
-    DEFAULT_MULTICAST_GROUP,
-    DEFAULT_MULTICAST_PORT,
-    DEFAULT_UPDATE_INTERVAL_SECONDS,
-    DOMAIN,
-)
+from custom_components.defa_balancer.const import CONF_PHASE_VOLTAGE, CONF_SERIAL, DATA_L1_POWER, DOMAIN
 from custom_components.defa_balancer.coordinator import MockBalancerListener
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -47,10 +36,7 @@ def _mock_entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         data={
-            CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
-            CONF_MULTICAST_PORT: DEFAULT_MULTICAST_PORT,
             CONF_SERIAL: FAKE_SERIAL,
-            CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_SECONDS,
         },
         entry_id="options_test_entry",
         unique_id=FAKE_SERIAL,
