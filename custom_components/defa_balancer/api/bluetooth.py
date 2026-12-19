@@ -9,12 +9,11 @@ import asyncio
 from collections.abc import Callable, Iterable
 from contextlib import suppress
 import json
+from logging import getLogger
 from typing import TYPE_CHECKING, Any
 
 from bleak.exc import BleakError
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
-
-from custom_components.defa_balancer.const import LOGGER
 
 from .client import SERIAL_LENGTH
 from .exceptions import DEFABalancerApiClientCommunicationError, DEFABalancerBluetoothServicesError
@@ -22,6 +21,8 @@ from .exceptions import DEFABalancerApiClientCommunicationError, DEFABalancerBlu
 if TYPE_CHECKING:
     from bleak.backends.characteristic import BleakGATTCharacteristic
     from bleak.backends.device import BLEDevice
+
+LOGGER = getLogger(__package__)
 
 BALANCER_LOCAL_NAME = "DEFA-Balancer"
 DEFA_MANUFACTURER_ID = 0x027B
