@@ -43,7 +43,7 @@ def _local_address_towards(target: str) -> str | None:
 def async_get_shared_listener(hass: HomeAssistant) -> SharedBalancerListener:
     """Return the shared listener, creating it on first use.
 
-    A config flow can need it before the integration's async_setup has run.
+    A config flow can need it before the integration is set up.
     """
     return SharedBalancerListener()
 

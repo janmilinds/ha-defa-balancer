@@ -8,8 +8,6 @@ from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
-import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     BLUETOOTH_DOCS_URL,
@@ -43,24 +41,6 @@ PLATFORMS: list[Platform] = [
 ]
 
 _VERSION_1_DEAD_KEYS = {"multicast_group", "multicast_port", "update_interval"}
-
-# This integration is configured via config entries only
-CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-
-
-async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the integration from YAML (config-entry only)."""
-    _delete_orphaned_issues(hass)
-    return True
-
-
-def _delete_orphaned_issues(hass: HomeAssistant) -> None:
-    """Delete device unreachable issues left behind by entries removed before async_remove_entry existed."""
-    prefix = device_unreachable_issue_id("")
-    current = {device_unreachable_issue_id(entry.entry_id) for entry in hass.config_entries.async_entries(DOMAIN)}
-    for domain, issue_id in list(ir.async_get(hass).issues):
-        if domain == DOMAIN and issue_id.startswith(prefix) and issue_id not in current:
-            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: DEFABalancerConfigEntry) -> None:
