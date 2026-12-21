@@ -30,9 +30,6 @@
       "l3_power": {
         "default": "mdi:lightning-bolt"
       },
-      "packet_count": {
-        "default": "mdi:counter"
-      },
       "total_power": {
         "default": "mdi:lightning-bolt-circle"
       }

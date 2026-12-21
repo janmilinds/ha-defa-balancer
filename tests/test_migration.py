@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from tests.test_constants import FAKE_RELAY_IP, FAKE_SERIAL
 
-KEYS = ("l1", "l2", "l3", "l1_power", "l2_power", "l3_power", "total_power", "firmware", "packet_count")
+KEYS = ("l1", "l2", "l3", "l1_power", "l2_power", "l3_power", "total_power", "firmware")
 
 
 def _version_1_entry(hass: HomeAssistant, **route: str) -> MockConfigEntry:
@@ -41,7 +41,7 @@ def _register_version_1_entities(hass: HomeAssistant, entry: MockConfigEntry) ->
         key: registry.async_get_or_create(
             "sensor", DOMAIN, f"{entry.entry_id}_{key}", config_entry=entry, suggested_object_id=f"my_own_{key}"
         ).entity_id
-        for key in KEYS
+        for key in (*KEYS, "packet_count")
     }
 
 
@@ -59,6 +59,7 @@ async def test_setup_migrates_a_version_1_entry_and_keeps_its_entities(
     """The entities of 1.2.0 carry on under the same entity IDs, with no duplicates beside them."""
     entry = _version_1_entry(hass)
     before = _register_version_1_entities(hass, entry)
+    packet_count = before.pop("packet_count")
 
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -70,6 +71,7 @@ async def test_setup_migrates_a_version_1_entry_and_keeps_its_entities(
     after = _entity_ids(hass, entry)
     assert {f"{FAKE_SERIAL}_{key}": entity_id for key, entity_id in before.items()}.items() <= after.items()
     assert set(after) - {f"{FAKE_SERIAL}_{key}" for key in KEYS} == {f"{FAKE_SERIAL}_connection"}
+    assert er.async_get(hass).async_get(packet_count) is None
     state = hass.states.get(before["l1"])
     assert state is not None
     assert state.state not in ("unavailable", "unknown")

@@ -145,8 +145,8 @@ def test_entity_device_info_firmware_none_when_coordinator_data_none() -> None:
 
 @pytest.mark.unit
 def test_diagnostic_entity_descriptions_count() -> None:
-    """Firmware, packet count and connection are the diagnostic sensors every route has."""
-    assert [desc.key for desc in DIAGNOSTIC_ENTITY_DESCRIPTIONS] == ["firmware", "packet_count", "connection"]
+    """Firmware and connection are the diagnostic sensors every route has."""
+    assert [desc.key for desc in DIAGNOSTIC_ENTITY_DESCRIPTIONS] == ["firmware", "connection"]
 
 
 @pytest.mark.unit
@@ -158,10 +158,9 @@ def test_diagnostic_entity_descriptions_are_diagnostic_category() -> None:
 
 @pytest.mark.unit
 def test_diagnostic_entity_descriptions_enabled_by_default() -> None:
-    """Firmware and packet count are disabled by default; the connection is shown."""
+    """Firmware is disabled by default; the connection is shown."""
     assert {desc.key: desc.entity_registry_enabled_default for desc in DIAGNOSTIC_ENTITY_DESCRIPTIONS} == {
         "firmware": False,
-        "packet_count": False,
         "connection": True,
     }
 
@@ -169,19 +168,10 @@ def test_diagnostic_entity_descriptions_enabled_by_default() -> None:
 @pytest.mark.unit
 def test_diagnostic_sensor_native_value_returns_firmware() -> None:
     """Test diagnostic sensor returns firmware from coordinator data."""
-    coordinator = _mock_coordinator(data={"firmware": FAKE_FIRMWARE, "packet_count": 42})
+    coordinator = _mock_coordinator(data={"firmware": FAKE_FIRMWARE})
     entity = DEFABalancerDiagnosticSensor(coordinator, DIAGNOSTIC_ENTITY_DESCRIPTIONS[0])
 
     assert entity.native_value == FAKE_FIRMWARE
-
-
-@pytest.mark.unit
-def test_diagnostic_sensor_native_value_returns_packet_count() -> None:
-    """Test diagnostic sensor returns packet_count from coordinator data."""
-    coordinator = _mock_coordinator(data={"firmware": FAKE_FIRMWARE, "packet_count": 42})
-    entity = DEFABalancerDiagnosticSensor(coordinator, DIAGNOSTIC_ENTITY_DESCRIPTIONS[1])
-
-    assert entity.native_value == 42
 
 
 @pytest.mark.unit

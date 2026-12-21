@@ -219,9 +219,6 @@
       "firmware": {
         "name": "Laiteohjelmisto"
       },
-      "packet_count": {
-        "name": "Pakettien määrä"
-      },
       "connection": {
         "name": "Yhteys",
         "state": {
