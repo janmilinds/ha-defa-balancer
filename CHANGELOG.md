@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0](https://github.com/janmilinds/ha-defa-balancer/compare/v1.2.0...v2.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sensor:** The Packet count sensor is gone. It was off by default, so this concerns you only if you turned it on: remove it from your dashboards and automations. To notice that readings have stopped, use an automation that triggers when a current sensor becomes unavailable.
+* **entity:** After this update you cannot go back to version 1.x without restoring a backup made before it. The update itself is automatic: entities keep their entity IDs, history and settings, and there is nothing to set up again.
+
+### 🎉 What's new
+
+* **config-flow:** connect to the Balancer over Bluetooth ([#96](https://github.com/janmilinds/ha-defa-balancer/issues/96)) ([58c07c3](https://github.com/janmilinds/ha-defa-balancer/commit/58c07c3a9ad1546c12a380d1f44e4ea7573485b9))
+* **entity:** derive unique IDs from the Balancer's serial number ([#101](https://github.com/janmilinds/ha-defa-balancer/issues/101)) ([47420e3](https://github.com/janmilinds/ha-defa-balancer/commit/47420e35bff38f54024c989926df0c435fdb0cfe))
+* **sensor:** remove the packet count sensor ([#103](https://github.com/janmilinds/ha-defa-balancer/issues/103)) ([dab214e](https://github.com/janmilinds/ha-defa-balancer/commit/dab214e18e1839f1c81baf0aad3c5512ceb1c3d2))
+* **sensor:** show how the Balancer is connected ([#97](https://github.com/janmilinds/ha-defa-balancer/issues/97)) ([8cb504d](https://github.com/janmilinds/ha-defa-balancer/commit/8cb504dc50df2f2a23288dbc123029b3f3fbaa4d))
+* **sensor:** write the English sensor names in sentence case ([#102](https://github.com/janmilinds/ha-defa-balancer/issues/102)) ([cd89fbf](https://github.com/janmilinds/ha-defa-balancer/commit/cd89fbfe6867d27ebcdb40c8a105821a8edadbb2))
+
+
+### 🐛 Fixed
+
+* **coordinator:** retry at once and say why when Bluetooth is missing ([#99](https://github.com/janmilinds/ha-defa-balancer/issues/99)) ([8d69662](https://github.com/janmilinds/ha-defa-balancer/commit/8d6966274416a14fe8e01e250251cc77474c3441))
+* **repairs:** say in plain words what keeps network data from arriving ([#100](https://github.com/janmilinds/ha-defa-balancer/issues/100)) ([d18794e](https://github.com/janmilinds/ha-defa-balancer/commit/d18794e4f02d636de46887ef3bb4bb521a9193f7))
+
 ## [1.2.0](https://github.com/janmilinds/ha-defa-balancer/compare/v1.1.0...v1.2.0) (2026-12-06)
 
 
