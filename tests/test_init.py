@@ -313,12 +313,11 @@ async def test_e2e_setup_entry_creates_sensor_entities(
 
     registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 9
+    assert len(entities) == 10
 
-    # Only enabled entities (7 measurement sensors) should have states.
-    # Diagnostic entities (firmware, packet_count) are disabled by default.
+    # The 7 measurement sensors and the connection sensor are enabled; firmware and packet count are not.
     enabled_entities = [e for e in entities if e.disabled_by is None]
-    assert len(enabled_entities) == 7
+    assert len(enabled_entities) == 8
     for entity in enabled_entities:
         assert hass.states.get(entity.entity_id) is not None
 
@@ -473,6 +472,11 @@ async def test_e2e_stale_data_marks_entities_unavailable(
         state = hass.states.get(l1_entity.entity_id)
         assert state is not None
         assert state.state == "unavailable"
+
+        connection_entity = next(item for item in entities if item.unique_id.endswith("_connection"))
+        connection_state = hass.states.get(connection_entity.entity_id)
+        assert connection_state is not None
+        assert connection_state.state == "multicast"
 
     assert "No data received from DEFA Balancer in the last 15 seconds. The latest data is 20 seconds old" in (
         caplog.text

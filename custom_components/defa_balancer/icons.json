@@ -1,23 +1,31 @@
 {
   "entity": {
     "sensor": {
+      "connection": {
+        "default": "mdi:connection",
+        "state": {
+          "bluetooth": "mdi:bluetooth-connect",
+          "multicast": "mdi:lan",
+          "relay": "mdi:transit-connection-variant"
+        }
+      },
       "firmware": {
         "default": "mdi:information-outline"
       },
       "l1_current": {
         "default": "mdi:current-ac"
       },
-      "l2_current": {
-        "default": "mdi:current-ac"
-      },
-      "l3_current": {
-        "default": "mdi:current-ac"
-      },
       "l1_power": {
         "default": "mdi:lightning-bolt"
       },
+      "l2_current": {
+        "default": "mdi:current-ac"
+      },
       "l2_power": {
         "default": "mdi:lightning-bolt"
+      },
+      "l3_current": {
+        "default": "mdi:current-ac"
       },
       "l3_power": {
         "default": "mdi:lightning-bolt"

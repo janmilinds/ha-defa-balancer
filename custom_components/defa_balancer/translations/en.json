@@ -214,6 +214,14 @@
       },
       "packet_count": {
         "name": "Packet Count"
+      },
+      "connection": {
+        "name": "Connection",
+        "state": {
+          "bluetooth": "Bluetooth",
+          "multicast": "Local network",
+          "relay": "Relay"
+        }
       }
     }
   }

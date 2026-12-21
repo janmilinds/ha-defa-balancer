@@ -554,6 +554,7 @@ async def test_setup_uses_the_bluetooth_listener(hass: HomeAssistant, enable_cus
         assert states["l1"] == "1.0"
         assert states["l3"] == "3.0"
         assert states["l2"] == "2.0"
+        assert states["connection"] == "bluetooth"
         assert await hass.config_entries.async_unload(entry.entry_id)
 
     assert _FakeClient.instances[0].disconnected
@@ -783,3 +784,27 @@ async def test_setup_over_bluetooth_aborts_when_no_data_arrives(
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "no_bluetooth_data"
     assert not hass.config_entries.async_entries(DOMAIN)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("data", "connection"),
+    [({}, "multicast"), ({CONF_RELAY_SOURCE: FAKE_RELAY_IP}, "relay")],
+    ids=["multicast", "relay"],
+)
+async def test_udp_routes_show_their_connection(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    mock_api: Any,
+    data: dict[str, str],
+    connection: str,
+) -> None:
+    """A UDP entry names its route in the connection sensor."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_SERIAL: FAKE_SERIAL, **data}, unique_id=FAKE_SERIAL)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    connection_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_connection")
+    assert connection_id is not None
+    assert hass.states.get(connection_id).state == connection  # type: ignore[union-attr]

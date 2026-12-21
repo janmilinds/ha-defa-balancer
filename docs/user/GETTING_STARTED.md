@@ -82,6 +82,8 @@ After successful setup, the integration creates:
 | L3 Power    | W    | Phase 3 power, estimated         |
 | Total Power | W    | Combined power across all phases |
 
+The diagnostic **Connection** sensor shows how the Balancer is connected: over the local network, through a relay, or over Bluetooth.
+
 The power sensors are current × phase voltage, an estimate rather than a measurement — see [power calculation](CONFIGURATION.md#power-calculation).
 
 ## First Steps
@@ -200,7 +202,7 @@ If the integration doesn't find your Balancer during the 10-second scan:
 
 ### Sensors Show "Unavailable"
 
-This means the Balancer stopped sending data for more than 15 seconds:
+This means the Balancer stopped sending data for more than 15 seconds. The Connection sensor stays available and shows how Home Assistant tries to reach it:
 
 1. Check power to the DEFA Balancer
 2. Verify the network cable is connected

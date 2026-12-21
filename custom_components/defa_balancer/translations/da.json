@@ -214,6 +214,14 @@
       },
       "packet_count": {
         "name": "Pakkeantal"
+      },
+      "connection": {
+        "name": "Forbindelse",
+        "state": {
+          "bluetooth": "Bluetooth",
+          "multicast": "Lokalt netværk",
+          "relay": "Relæ"
+        }
       }
     }
   }

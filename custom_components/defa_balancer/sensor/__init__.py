@@ -2,8 +2,6 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.defa_balancer.const import PARALLEL_UPDATES as PARALLEL_UPDATES
-
 from .diagnostic import DIAGNOSTIC_ENTITY_DESCRIPTIONS, DEFABalancerDiagnosticSensor
 from .measurement import ENTITY_DESCRIPTIONS, DEFABalancerMeasurementSensor
 
@@ -11,6 +9,8 @@ if TYPE_CHECKING:
     from custom_components.defa_balancer.data import DEFABalancerConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
