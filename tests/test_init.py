@@ -23,6 +23,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from tests.packets import build_packet_bytes
 from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_RELAY_IP, FAKE_SERIAL
@@ -629,3 +630,11 @@ async def test_two_balancers_behind_one_relay_both_report(
 
     for entry in entries:
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.integration
+async def test_yaml_configuration_raises_an_issue(hass: HomeAssistant, enable_custom_integrations: None) -> None:
+    """A `defa_balancer:` key in configuration.yaml is reported, since the integration is set up in the UI only."""
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+
+    assert ir.async_get(hass).async_get_issue("homeassistant", f"config_entry_only_{DOMAIN}") is not None
