@@ -13,7 +13,6 @@ from custom_components.defa_balancer import (
     CONF_SERIAL,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
-    async_setup,
     async_setup_entry,
     async_unload_entry,
 )
@@ -24,6 +23,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from tests.packets import build_packet_bytes
 from tests.test_constants import FAKE_DUPLICATE_SERIAL, FAKE_RELAY_IP, FAKE_SERIAL
@@ -57,39 +57,6 @@ class _FakeUDPListener(MockBalancerListener):
         if not self._packets:
             return None
         return self.packet_age
-
-
-@pytest.mark.unit
-async def test_async_setup_returns_true(hass: HomeAssistant) -> None:
-    """Test config-entry-only async_setup returns True."""
-    assert await async_setup(hass, {}) is True
-
-
-@pytest.mark.unit
-async def test_async_setup_deletes_issues_of_removed_entries(hass: HomeAssistant) -> None:
-    """Startup should delete device unreachable issues whose entry was removed before the fix."""
-    entry = _mock_entry()
-    entry.add_to_hass(hass)
-    kept_issue_id = f"{ISSUE_ID_DEVICE_UNREACHABLE_PREFIX}_{entry.entry_id}"
-    orphaned_issue_id = f"{ISSUE_ID_DEVICE_UNREACHABLE_PREFIX}_removed_entry"
-    other_issue_id = "some_other_issue"
-    for issue_id in (kept_issue_id, orphaned_issue_id, other_issue_id):
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            issue_id,
-            is_fixable=False,
-            is_persistent=True,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key="device_unreachable",
-        )
-
-    assert await async_setup(hass, {}) is True
-
-    issue_registry = ir.async_get(hass)
-    assert issue_registry.async_get_issue(DOMAIN, orphaned_issue_id) is None
-    assert issue_registry.async_get_issue(DOMAIN, kept_issue_id) is not None
-    assert issue_registry.async_get_issue(DOMAIN, other_issue_id) is not None
 
 
 @pytest.mark.unit
@@ -663,3 +630,11 @@ async def test_two_balancers_behind_one_relay_both_report(
 
     for entry in entries:
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.integration
+async def test_yaml_configuration_raises_an_issue(hass: HomeAssistant, enable_custom_integrations: None) -> None:
+    """A `defa_balancer:` key in configuration.yaml is reported, since the integration is set up in the UI only."""
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+
+    assert ir.async_get(hass).async_get_issue("homeassistant", f"config_entry_only_{DOMAIN}") is not None
