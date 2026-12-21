@@ -33,6 +33,7 @@ class _FakeUDPListener(MockBalancerListener):
         self.start = AsyncMock()
         self.stop = AsyncMock()
         self.wait_for_packet = AsyncMock(return_value=True)
+        self.first_packet_timeout = 5.0
 
     def get_last_packet_age(self) -> float | None:
         """Return the age set by the test, or None without packets."""

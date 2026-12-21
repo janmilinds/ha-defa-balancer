@@ -7,9 +7,11 @@ from typing import Any
 import probatio
 
 from custom_components.defa_balancer.const import (
+    CONF_BLUETOOTH_ADDRESS,
     CONF_MULTICAST_GROUP,
     CONF_MULTICAST_PORT,
     CONF_RELAY_SOURCE,
+    CONF_ROUTE_KEYS,
     CONF_SERIAL,
     CONF_UPDATE_INTERVAL,
     DEFAULT_MULTICAST_GROUP,
@@ -23,6 +25,7 @@ from custom_components.defa_balancer.coordinator.listeners import UDPBalancerLis
 from homeassistant import config_entries
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig
 
+from .bluetooth_flow import DEFABalancerBluetoothFlowMixin
 from .options_flow import DEFABalancerOptionsFlow
 from .schemas import RELAY_SCHEMA
 
@@ -38,13 +41,14 @@ def _valid_relay_source(value: str) -> bool:
     )
 
 
-class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
+class DEFABalancerConfigFlowHandler(DEFABalancerBluetoothFlowMixin, domain=DOMAIN):
     """Handle DEFA Balancer config flow."""
 
     VERSION = 1
 
     def __init__(self) -> None:
         """Initialize config flow state."""
+        super().__init__()
         self._listener: UDPBalancerListener | None = None
         self._detected_serials: list[str] = []
         self._scan_task: asyncio.Task[list[str]] | None = None
@@ -64,6 +68,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if self._scan_task is not None and not self._scan_task.done():
             self._scan_task.cancel()
         self._scan_task = None
+        self._cancel_bluetooth_task()
         if self._listener is not None:
             self.hass.async_create_task(self._listener.stop())
             self._listener = None
@@ -143,7 +148,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Let user choose which discovered device(s) to set up."""
-        already_configured = {entry.unique_id for entry in self.hass.config_entries.async_entries(DOMAIN)}
+        already_configured = self._async_current_ids()
         available = [s for s in self._detected_serials if s not in already_configured]
 
         if not available:
@@ -180,21 +185,15 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Nothing found: scan again or set up through a relay."""
-        return self.async_show_menu(
-            step_id="retry",
-            menu_options=["user", "relay"],
-        )
+        """Nothing found: scan again, set up through a relay, or connect over Bluetooth where it can be used."""
+        return self.async_show_menu(step_id="retry", menu_options=self._with_bluetooth("user", "relay"))
 
     async def async_step_already_configured(
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Only configured devices found: scan again or set up through a relay."""
-        return self.async_show_menu(
-            step_id="already_configured",
-            menu_options=["user", "relay"],
-        )
+        """Only configured devices found: scan again, use a relay, or connect over Bluetooth where it can be used."""
+        return self.async_show_menu(step_id="already_configured", menu_options=self._with_bluetooth("user", "relay"))
 
     async def async_step_connection_error(
         self,
@@ -220,7 +219,9 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         return self.async_show_menu(
             step_id="reconfigure",
-            menu_options=["reconfigure_local", "reconfigure_relay"],
+            menu_options=["reconfigure_local", "reconfigure_relay"]
+            if entry.data.get(CONF_BLUETOOTH_ADDRESS)
+            else self._with_bluetooth("reconfigure_local", "reconfigure_relay", option="reconfigure_bluetooth"),
             description_placeholders={"serial": entry.unique_id or ""},
         )
 
@@ -271,7 +272,7 @@ class DEFABalancerConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             reason="wrong_device",
             description_placeholders={"found": found, "expected": expected},
         )
-        data = {key: value for key, value in entry.data.items() if key != CONF_RELAY_SOURCE}
+        data = {key: value for key, value in entry.data.items() if key not in CONF_ROUTE_KEYS}
         if self._relay_source:
             data[CONF_RELAY_SOURCE] = self._relay_source
         return self.async_update_reload_and_abort(entry, data=data)

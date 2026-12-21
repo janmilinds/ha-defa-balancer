@@ -34,43 +34,17 @@ class BalancerListener(ABC):
         """Return age of the latest packet in seconds, or None if no packet exists."""
 
 
-class UDPBalancerListener(BalancerListener):
-    """Receive one Balancer's packets, or every Balancer's during a scan, through the shared socket."""
+class BufferedBalancerListener(BalancerListener):
+    """A listener that keeps the latest packets in a ring buffer with their arrival times."""
 
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        multicast_group: str,
-        multicast_port: int,
-        serial: str | None,
-        *,
-        buffer_size: int = 25,
-        relay_source: str | None = None,
-    ) -> None:
-        """Initialize with the multicast endpoint, an optional serial filter and an optional relay source."""
-        self._shared = async_get_shared_listener(hass)
-        self.multicast_group = multicast_group
-        self.multicast_port = multicast_port
-        self.serial = serial or None
-        self.relay_source = relay_source or None
-        self.bind_address: str | None = None
+    first_packet_timeout: float = 5.0
+    """How long setup waits for the first packet before it retries later."""
+
+    def __init__(self, *, buffer_size: int = 25) -> None:
+        """Initialize an empty buffer."""
         self._buffer: deque[tuple[float, BalancerPacket]] = deque(maxlen=buffer_size)
         self._packet_event: asyncio.Event = asyncio.Event()
         self._last_packet_timestamp: float | None = None
-
-    async def start(self) -> None:
-        """Subscribe to the shared socket, opening it if no other listener has.
-
-        Raises OSError when the socket cannot be opened or no local address routes to the relay.
-        """
-        if self.bind_address is None:
-            self.bind_address = await self._shared.async_subscribe(self)
-
-    async def stop(self) -> None:
-        """Unsubscribe; the shared socket closes once no listener is left on it."""
-        if self.bind_address is not None:
-            self._shared.async_unsubscribe(self, self.bind_address)
-            self.bind_address = None
 
     def get_latest(self, max_age: float | None = None) -> list[BalancerPacket]:
         """Return a snapshot of the buffered packets, only those at most *max_age* seconds old when given."""
@@ -103,6 +77,43 @@ class UDPBalancerListener(BalancerListener):
         self._last_packet_timestamp = asyncio.get_running_loop().time()
         self._buffer.append((self._last_packet_timestamp, packet))
         self._packet_event.set()
+
+
+class UDPBalancerListener(BufferedBalancerListener):
+    """Receive one Balancer's packets, or every Balancer's during a scan, through the shared socket."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        multicast_group: str,
+        multicast_port: int,
+        serial: str | None,
+        *,
+        buffer_size: int = 25,
+        relay_source: str | None = None,
+    ) -> None:
+        """Initialize with the multicast endpoint, an optional serial filter and an optional relay source."""
+        super().__init__(buffer_size=buffer_size)
+        self._shared = async_get_shared_listener(hass)
+        self.multicast_group = multicast_group
+        self.multicast_port = multicast_port
+        self.serial = serial or None
+        self.relay_source = relay_source or None
+        self.bind_address: str | None = None
+
+    async def start(self) -> None:
+        """Subscribe to the shared socket, opening it if no other listener has.
+
+        Raises OSError when the socket cannot be opened or no local address routes to the relay.
+        """
+        if self.bind_address is None:
+            self.bind_address = await self._shared.async_subscribe(self)
+
+    async def stop(self) -> None:
+        """Unsubscribe; the shared socket closes once no listener is left on it."""
+        if self.bind_address is not None:
+            self._shared.async_unsubscribe(self, self.bind_address)
+            self.bind_address = None
 
 
 class MockBalancerListener(BalancerListener):

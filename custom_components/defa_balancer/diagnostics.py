@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
-from custom_components.defa_balancer.const import CONF_RELAY_SOURCE, CONF_SERIAL
+from custom_components.defa_balancer.const import CONF_BLUETOOTH_ADDRESS, CONF_RELAY_SOURCE, CONF_SERIAL
 from homeassistant.helpers.redact import async_redact_data
 
 if TYPE_CHECKING:
@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     from .data import DEFABalancerConfigEntry
 
-TO_REDACT = {CONF_RELAY_SOURCE, CONF_SERIAL}
+TO_REDACT = {CONF_BLUETOOTH_ADDRESS, CONF_RELAY_SOURCE, CONF_SERIAL}
 
 
 async def async_get_config_entry_diagnostics(

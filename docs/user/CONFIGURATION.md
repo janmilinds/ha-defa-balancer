@@ -14,6 +14,8 @@ The DEFA Balancer uses automatic network discovery. When you add the integration
 
 If the Balancer is on a different network than Home Assistant and its packets reach Home Assistant through a relay, choose **Balancer on another network** when the scan finds nothing. See [Balancer behind a relay](#balancer-behind-a-relay).
 
+If a charging station with firmware 4.14.x or newer is online, the scan finds nothing, because the charging station takes the Balancer's network data. Choose **Connect over Bluetooth** instead. See [Bluetooth connection](#bluetooth-connection).
+
 ## Supported Devices
 
 All DEFA Balancer devices that broadcast via multicast UDP should be compatible. The integration communicates using the standard Balancer multicast protocol.
@@ -22,6 +24,8 @@ All DEFA Balancer devices that broadcast via multicast UDP should be compatible.
 | ----------- | --------------- | --------------------- |
 | P/N: 715004 | DEFA Balancer   | Verified              |
 | P/N: 715008 | DEFA Balancer S | Compatible (untested) |
+
+The Bluetooth connection has been verified on P/N: 715004.
 
 If you have a DEFA Balancer model not listed here, please report your experience via [GitHub Issues](https://github.com/janmilinds/ha-defa-balancer/issues).
 
@@ -75,16 +79,42 @@ The relay's address is part of the device's setup, not an option. To change it, 
 
 1. Go to **Settings** → **Devices & Services** → **DEFA Balancer**.
 2. Click the three dots next to the entry and select **Reconfigure**.
-3. Choose **On this network** or **Balancer on another network**, and enter the new relay address if asked.
+3. Choose **On this network**, **Balancer on another network**, or **Over Bluetooth**, and enter the new relay address if asked.
 
 Home Assistant listens again and saves the change only if it hears the same Balancer. If it hears a different one, the reconfiguration stops and nothing is changed.
+
+## Bluetooth connection
+
+The Balancer also reports its currents over Bluetooth. Use it when a charging station with firmware 4.14.x or newer is online: the charging station then takes the Balancer's network data, and nothing reaches Home Assistant over the network. The Bluetooth connection keeps working while the charging station uses the network.
+
+You need:
+
+- Home Assistant's **Bluetooth** integration, set up with a Bluetooth adapter or a Bluetooth proxy within range of the Balancer
+- An adapter or proxy that can connect to devices, not only listen to them. An ESPHome Bluetooth proxy needs active connections turned on. Home Assistant keeps one connection to the Balancer open all the time, so it takes one of the proxy's connection slots
+- The Balancer's external antenna, which comes with the Balancer, attached. It extends the Balancer's Bluetooth range, which matters when the Balancer sits in an electrical cabinet
+- The DEFA Power Setup app not connected to the Balancer while Home Assistant connects
+
+Home Assistant offers **Connect over Bluetooth** and **Over Bluetooth** only when it has an adapter or proxy that can connect to devices.
+
+To set up a new Balancer:
+
+1. Add the integration. When the network scan finds nothing, choose **Connect over Bluetooth**.
+2. Home Assistant looks for Balancers within range and reads their serial numbers. This can take up to a minute.
+3. Select your Balancer. A neighbor's Balancer may be within range too, so compare the serial number with the one on your Balancer's label.
+4. Home Assistant connects, checks the serial number, and waits for the first readings before it creates the device.
+
+To move a Balancer you already set up onto Bluetooth, go to **Settings** > **Devices & services** > **DEFA Balancer**, select the three dots next to the entry, select **Reconfigure**, and choose **Over Bluetooth**. Home Assistant saves the change only if it finds the same Balancer and its readings arrive. To go back to the network, reconfigure it again and choose **On this network**.
+
+The Balancer accepts one Bluetooth connection at a time. While Home Assistant holds it, the DEFA Power Setup app cannot find or connect to the Balancer. To use the app, disable the DEFA Balancer entry: select the three dots next to it, select **Disable**, and enable it again when you are done.
+
+If the connection drops, Home Assistant reconnects on its own: first after 5 seconds, then waiting longer after each failed attempt, up to a minute.
 
 ## How Data Is Updated
 
 The DEFA Balancer uses a **push architecture** — data flows from device to Home Assistant without polling:
 
-1. **Device broadcasts:** The Balancer continuously sends UDP multicast packets containing current measurements and firmware version. A relay, if you use one, sends the same packets on to Home Assistant.
-2. **Listener captures:** Balancers that reach Home Assistant the same way — through multicast, or through relays that arrive on the same local address — share one connection. Home Assistant passes each packet to the device it belongs to, which keeps its last 25 packets
+1. **Device broadcasts:** The Balancer continuously sends UDP multicast packets containing current measurements and firmware version. A relay, if you use one, sends the same packets on to Home Assistant. Over Bluetooth, the Balancer sends its currents about once a second on the connection Home Assistant keeps open.
+2. **Listener captures:** Balancers that reach Home Assistant the same way — through multicast, or through relays that arrive on the same local address — share one connection; a Balancer connected over Bluetooth has a connection of its own. Home Assistant passes each packet to the device it belongs to, which keeps its last 25 packets
 3. **Coordinator reads:** Every 10 seconds, the DataUpdateCoordinator reads the latest packets from the buffer and updates entity states
 4. **Unavailability detection:** If no fresh packet arrives within 15 seconds, sensors are marked "unavailable"
 5. **Offline repair issue:** If the device remains unreachable for 60 seconds, a persistent repair issue is created to notify the user
@@ -181,6 +211,17 @@ All values update every 10 seconds.
 
 If the Balancer was set up through a relay and becomes unreachable, the repair issue names the relay address. Check the relay first.
 
+### Bluetooth problems
+
+If no Balancer is found over Bluetooth, or its sensors show "unavailable":
+
+1. Close the DEFA Power Setup app, or turn off Bluetooth on the phone running it. The Balancer accepts only one connection
+2. Check that a Bluetooth adapter or proxy that can connect to devices is within range of the Balancer. If the signal is weak, attach the external antenna that comes with the Balancer, or move a proxy closer
+3. If the setup says the Balancer did not show its data service, wait a minute and try again
+4. Power-cycle the DEFA Balancer by turning it off and on again
+
+A Balancer connected over Bluetooth that stops sending data gets a repair issue of its own, with these same checks. Home Assistant keeps reconnecting in the background, and the sensors come back once readings arrive.
+
 ### Sensors show "unavailable"
 
 1. Check power to DEFA Balancer
@@ -205,9 +246,10 @@ If sensors show "unavailable" after 15 seconds without updates (or stay "unknown
 ## Known Limitations
 
 - **Power is estimated, not measured:** The Balancer measures current only, so the power sensors show current × phase voltage — apparent power. With heat pumps, compressors or electronics running, the reading can be up to about 40 % above the active power your electricity meter measures. This is a deliberate trade-off and the sensors will stay as they are; see [Power calculation](#power-calculation).
-- **Multicast or a relay:** The device communicates via multicast UDP. If Home Assistant cannot receive multicast traffic, for example on another VLAN or behind a VPN, it needs a relay that sends the packets on to it; see [Balancer behind a relay](#balancer-behind-a-relay).
+- **Multicast, a relay, or Bluetooth:** Over the network, the device communicates via multicast UDP. If Home Assistant cannot receive multicast traffic, for example on another VLAN or behind a VPN, it needs a relay that sends the packets on to it; see [Balancer behind a relay](#balancer-behind-a-relay). When a charging station with firmware 4.14.x or newer takes the network data, the only way left is Bluetooth; see [Bluetooth connection](#bluetooth-connection).
+- **One Bluetooth connection:** Over Bluetooth, Home Assistant holds the Balancer's only connection, so the DEFA Power Setup app cannot connect while the integration runs.
 - **IPv4 only:** IPv6 multicast is not supported.
-- **No device control:** The integration is read-only — it monitors current and power but cannot control the Balancer or connected chargers.
+- **No device control:** The integration is read-only — it monitors current and power but cannot control the Balancer or connected charging stations.
 - **Single network interface:** The listener joins the multicast group on the interface the operating system picks by default (`0.0.0.0`). On hosts with several network interfaces, it may listen on a different interface than the one the device is on.
 - **No energy dashboard support:** Sensors report instantaneous power (W), not energy (kWh). A Riemann integration helper can be used to create energy sensors.
 - **Fixed multicast address:** The multicast group and port are determined by the device firmware and cannot be changed.
@@ -222,7 +264,7 @@ The integration provides diagnostic data for troubleshooting:
 3. Click on the device
 4. Click **Download Diagnostics**
 
-Diagnostic data includes current sensor states and connection information. The serial number and the relay address are redacted. Review before sharing publicly.
+Diagnostic data includes current sensor states and connection information. The serial number, the relay address, and the Bluetooth address are redacted. Review before sharing publicly.
 
 ## Removing the Integration
 

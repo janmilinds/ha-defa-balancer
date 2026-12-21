@@ -2,7 +2,9 @@
   "config": {
     "progress": {
       "scanning": "Scanning devices from network, this may take 2 to 10 seconds",
-      "relay_scanning": "Fetching the Balancer's data through the relay at {relay}, this may take 2 to 10 seconds"
+      "relay_scanning": "Fetching the Balancer's data through the relay at {relay}, this may take 2 to 10 seconds",
+      "bluetooth_probing": "Looking for DEFA Balancer {serial} over Bluetooth and waiting for its data. This may take up to a minute.",
+      "bluetooth_scanning": "Looking for DEFA Balancers over Bluetooth. This may take up to a minute."
     },
     "step": {
       "user": {
@@ -16,24 +18,28 @@
       },
       "retry": {
         "title": "No DEFA Balancer found",
-        "description": "No DEFA Balancer found on the network.\n\nVerify:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked (check your router configuration)\n- Restart the device by turning its power off and on\n\nIs the Balancer on another network or VLAN? Set it up through a relay.",
+        "description": "No DEFA Balancer found on the network.\n\nVerify:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked (check your router configuration)\n- Restart the device by turning its power off and on\n\nIs the Balancer on another network or VLAN? Set it up through a relay.\n\nDoes the Balancer send its data to a charging station instead? Connect to it over Bluetooth, which needs a Bluetooth adapter or proxy that can connect to devices.",
         "menu_options": {
-          "user": "Search devices again",
-          "relay": "Balancer on another network"
+          "user": "Search this network again",
+          "relay": "Balancer on another network",
+          "bluetooth_scan": "Connect over Bluetooth"
         },
         "menu_option_descriptions": {
-          "relay": "Requires a relay that forwards the Balancer's data to Home Assistant."
+          "relay": "Requires a relay that forwards the Balancer's data to Home Assistant.",
+          "bluetooth_scan": "Use this when a charging station has taken the Balancer's network data. Home Assistant needs a Bluetooth adapter or proxy within range of the Balancer."
         }
       },
       "already_configured": {
         "title": "No new DEFA Balancer found",
         "description": "Discovered DEFA Balancer devices are already configured in Home Assistant.\n\nAdding a Balancer from another network or VLAN? Set it up through a relay.",
         "menu_options": {
-          "user": "Search devices again",
-          "relay": "Balancer on another network"
+          "user": "Search this network again",
+          "relay": "Balancer on another network",
+          "bluetooth_scan": "Connect over Bluetooth"
         },
         "menu_option_descriptions": {
-          "relay": "Requires a relay that forwards the Balancer's data to Home Assistant."
+          "relay": "Requires a relay that forwards the Balancer's data to Home Assistant.",
+          "bluetooth_scan": "Use this when a charging station has taken the Balancer's network data. Home Assistant needs a Bluetooth adapter or proxy within range of the Balancer."
         }
       },
       "relay": {
@@ -62,6 +68,31 @@
           "serial": "Device"
         }
       },
+      "bluetooth_scan": {
+        "title": "Find DEFA Balancer over Bluetooth"
+      },
+      "bluetooth_verify": {
+        "title": "Find DEFA Balancer over Bluetooth"
+      },
+      "bluetooth_select": {
+        "title": "DEFA Balancer found over Bluetooth",
+        "description": "Found {count} DEFA Balancer(s) over Bluetooth that are not set up yet. Make sure you choose your own Balancer.",
+        "data": {
+          "serial": "Device"
+        },
+        "data_description": {
+          "serial": "Compare the serial number with the one on your Balancer's label."
+        }
+      },
+      "bluetooth_failed": {
+        "title": "No DEFA Balancer found over Bluetooth",
+        "description": "Home Assistant could not find or read a DEFA Balancer over Bluetooth.\n\nVerify:\n- The Balancer is powered on\n- The Balancer is within range of a Bluetooth adapter or proxy that can connect\n- The DEFA Power Setup app is not connected to the Balancer",
+        "menu_options": {
+          "bluetooth_scan": "Search over Bluetooth again",
+          "user": "Search this network instead",
+          "relay": "Balancer on another network"
+        }
+      },
       "connection_error": {
         "title": "Connection error",
         "description": "Home Assistant could not start receiving the Balancer's data.\n\nCheck the network settings of the device running Home Assistant, then try again."
@@ -71,11 +102,13 @@
         "description": "Where is DEFA Balancer **{serial}** now?",
         "menu_options": {
           "reconfigure_local": "On this network",
-          "reconfigure_relay": "Balancer on another network"
+          "reconfigure_relay": "Balancer on another network",
+          "reconfigure_bluetooth": "Over Bluetooth"
         },
         "menu_option_descriptions": {
           "reconfigure_local": "Home Assistant receives the Balancer's data directly.",
-          "reconfigure_relay": "Requires a relay that forwards the Balancer's data to Home Assistant."
+          "reconfigure_relay": "Requires a relay that forwards the Balancer's data to Home Assistant.",
+          "reconfigure_bluetooth": "Home Assistant connects to the Balancer over Bluetooth. Use this when a charging station has taken the Balancer's network data. While Home Assistant is connected, the DEFA Power Setup app cannot connect to the Balancer."
         }
       },
       "reconfigure_relay": {
@@ -87,6 +120,9 @@
         "data_description": {
           "relay_source": "The address of the relay, not of the Balancer. Home Assistant accepts data only from this address."
         }
+      },
+      "reconfigure_bluetooth": {
+        "title": "Change the connection"
       }
     },
     "error": {
@@ -98,7 +134,12 @@
     "abort": {
       "already_configured": "DEFA Balancer ({serial}) is already configured.",
       "no_device_found": "No DEFA Balancer found on this network. Nothing was changed.",
-      "wrong_device": "The data came from DEFA Balancer **{found}**, not from **{expected}**. Nothing was changed. To add that Balancer, set it up as a new device."
+      "wrong_device": "The data came from DEFA Balancer **{found}**, not from **{expected}**. Nothing was changed. To add that Balancer, set it up as a new device.",
+      "bluetooth_unavailable": "Home Assistant has no Bluetooth adapter or proxy that can connect to devices. Set one up in the Bluetooth integration, then try again. Nothing was changed.",
+      "no_bluetooth_device": "No DEFA Balancer was found over Bluetooth. Close the DEFA Power Setup app, make sure the Balancer is within range of a Bluetooth adapter or proxy that can connect, then try again. Nothing was changed.",
+      "cannot_connect_bluetooth": "Home Assistant found a DEFA Balancer over Bluetooth but could not connect to it. Make sure the Balancer is within range of a Bluetooth adapter or proxy and that the DEFA Power Setup app is not connected to it, then try again. Nothing was changed.",
+      "no_bluetooth_data": "Home Assistant connected to the Balancer over Bluetooth, but no data arrived. Nothing was changed.",
+      "bluetooth_services_missing": "Home Assistant connected to the Balancer over Bluetooth, but the Balancer did not show its data service. Try again in a minute. Nothing was changed."
     }
   },
   "options": {
@@ -126,16 +167,23 @@
     },
     "stale_data": {
       "message": "No data received from DEFA Balancer in the last {timeout} seconds. The latest data is {age} seconds old."
+    },
+    "bluetooth_unavailable": {
+      "message": "Bluetooth is not set up in Home Assistant, so the Balancer cannot be reached."
     }
   },
   "issues": {
     "device_unreachable": {
       "title": "Device unreachable",
-      "description": "The DEFA Balancer has stopped sending data to Home Assistant. Check the following:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked\n- Restart the device by turning its power off and on\n\nThe issue will clear automatically after data starts arriving again."
+      "description": "The DEFA Balancer has stopped sending data to Home Assistant. Check the following:\n- Device is powered on\n- Device is connected to the network\n- Device is on the same subnet/VLAN as Home Assistant\n- Multicast UDP traffic is not blocked\n- Restart the device by turning its power off and on\n\nA charging station connected to the Balancer takes its network data. Then connect the Balancer to Home Assistant over Bluetooth with **Reconfigure** on the DEFA Balancer integration page. This needs a Bluetooth adapter or proxy that can connect to devices.\n\nThe issue will clear automatically after data starts arriving again."
+    },
+    "device_unreachable_bluetooth": {
+      "title": "Device unreachable",
+      "description": "The DEFA Balancer has stopped sending data to Home Assistant over Bluetooth. Check the following:\n- Device is powered on\n- Device is within range of a Bluetooth adapter or proxy that can connect\n- The DEFA Power Setup app is not connected to the Balancer\n- Restart the device by turning its power off and on\n\nThe issue will clear automatically after data starts arriving again."
     },
     "device_unreachable_relay": {
       "title": "Device unreachable",
-      "description": "The DEFA Balancer has stopped sending data to Home Assistant through the relay at **{relay}**. Check the following:\n- Device is powered on\n- Device is connected to the network\n- The relay is running and on the same network as the Balancer\n- The relay sends to Home Assistant on UDP port 57082\n- Your firewall allows UDP port 57082 from the relay to Home Assistant\n- Restart the device by turning its power off and on\n\nIf the Balancer has moved to another network, change its connection with **Reconfigure** on the DEFA Balancer integration page.\n\nThe issue will clear automatically after data starts arriving again."
+      "description": "The DEFA Balancer has stopped sending data to Home Assistant through the relay at **{relay}**. Check the following:\n- Device is powered on\n- Device is connected to the network\n- The relay is running and on the same network as the Balancer\n- The relay sends to Home Assistant on UDP port 57082\n- Your firewall allows UDP port 57082 from the relay to Home Assistant\n- Restart the device by turning its power off and on\n\nIf the Balancer has moved to another network, change its connection with **Reconfigure** on the DEFA Balancer integration page.\n\nA charging station connected to the Balancer takes its network data. Then connect the Balancer to Home Assistant over Bluetooth with **Reconfigure** on the DEFA Balancer integration page. This needs a Bluetooth adapter or proxy that can connect to devices.\n\nThe issue will clear automatically after data starts arriving again."
     }
   },
   "entity": {

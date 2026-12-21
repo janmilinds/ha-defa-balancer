@@ -2,7 +2,9 @@
   "config": {
     "progress": {
       "scanning": "Søker etter enheter på nettverket, dette kan ta 2 til 10 sekunder",
-      "relay_scanning": "Henter Balancerens data via reléet {relay}, dette kan ta 2 til 10 sekunder"
+      "relay_scanning": "Henter Balancerens data via reléet {relay}, dette kan ta 2 til 10 sekunder",
+      "bluetooth_probing": "Søker etter DEFA Balancer {serial} via Bluetooth og venter på dataene. Dette kan ta opptil ett minutt.",
+      "bluetooth_scanning": "Søker etter DEFA Balancer-enheter via Bluetooth. Dette kan ta opptil ett minutt."
     },
     "step": {
       "user": {
@@ -16,24 +18,28 @@
       },
       "retry": {
         "title": "Fant ingen DEFA Balancer",
-        "description": "Fant ingen DEFA Balancer på nettverket.\n\nKontroller:\n- At enheten er slått på\n- At enheten er koblet til nettverket\n- At enheten er på samme subnett/VLAN som Home Assistant\n- At multicast UDP-trafikk ikke blokkeres (sjekk ruterkonfigurasjonen)\n- Start enheten på nytt ved å slå strømmen av og på\n\nEr Balanceren på et annet nettverk eller VLAN? Sett den opp via et relé.",
+        "description": "Fant ingen DEFA Balancer på nettverket.\n\nKontroller:\n- At enheten er slått på\n- At enheten er koblet til nettverket\n- At enheten er på samme subnett/VLAN som Home Assistant\n- At multicast UDP-trafikk ikke blokkeres (sjekk ruterkonfigurasjonen)\n- Start enheten på nytt ved å slå strømmen av og på\n\nEr Balanceren på et annet nettverk eller VLAN? Sett den opp via et relé.\n\nSender Balanceren i stedet dataene sine til en ladestasjon? Koble til den via Bluetooth. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.",
         "menu_options": {
-          "user": "Søk etter enheter på nytt",
-          "relay": "Balancer på et annet nettverk"
+          "user": "Søk på dette nettverket på nytt",
+          "relay": "Balancer på et annet nettverk",
+          "bluetooth_scan": "Koble til via Bluetooth"
         },
         "menu_option_descriptions": {
-          "relay": "Krever et relé som videresender Balancerens data til Home Assistant."
+          "relay": "Krever et relé som videresender Balancerens data til Home Assistant.",
+          "bluetooth_scan": "Bruk dette når en ladestasjon har tatt over Balancerens nettverksdata. Home Assistant trenger en Bluetooth-adapter eller Bluetooth-proxy innenfor Balancerens rekkevidde."
         }
       },
       "already_configured": {
         "title": "Fant ingen nye DEFA Balancer-enheter",
         "description": "DEFA Balancer-enhetene som ble oppdaget er allerede konfigurert i Home Assistant.\n\nLegger du til en Balancer fra et annet nettverk eller VLAN? Sett den opp via et relé.",
         "menu_options": {
-          "user": "Søk etter enheter på nytt",
-          "relay": "Balancer på et annet nettverk"
+          "user": "Søk på dette nettverket på nytt",
+          "relay": "Balancer på et annet nettverk",
+          "bluetooth_scan": "Koble til via Bluetooth"
         },
         "menu_option_descriptions": {
-          "relay": "Krever et relé som videresender Balancerens data til Home Assistant."
+          "relay": "Krever et relé som videresender Balancerens data til Home Assistant.",
+          "bluetooth_scan": "Bruk dette når en ladestasjon har tatt over Balancerens nettverksdata. Home Assistant trenger en Bluetooth-adapter eller Bluetooth-proxy innenfor Balancerens rekkevidde."
         }
       },
       "relay": {
@@ -62,6 +68,31 @@
           "serial": "Enhet"
         }
       },
+      "bluetooth_scan": {
+        "title": "Finn DEFA Balancer via Bluetooth"
+      },
+      "bluetooth_verify": {
+        "title": "Finn DEFA Balancer via Bluetooth"
+      },
+      "bluetooth_select": {
+        "title": "DEFA Balancer funnet via Bluetooth",
+        "description": "Fant {count} DEFA Balancer-enhet(er) via Bluetooth som ikke er satt opp ennå. Sørg for at du velger din egen Balancer.",
+        "data": {
+          "serial": "Enhet"
+        },
+        "data_description": {
+          "serial": "Sammenlign serienummeret med det på typeskiltet til Balanceren din."
+        }
+      },
+      "bluetooth_failed": {
+        "title": "Fant ingen DEFA Balancer via Bluetooth",
+        "description": "Home Assistant kunne ikke finne eller lese en DEFA Balancer via Bluetooth.\n\nKontroller:\n- At Balanceren er slått på\n- At Balanceren er innenfor rekkevidden til en Bluetooth-adapter eller Bluetooth-proxy som kan koble til\n- At appen DEFA Power Setup ikke er koblet til Balanceren",
+        "menu_options": {
+          "bluetooth_scan": "Søk via Bluetooth på nytt",
+          "user": "Søk på dette nettverket i stedet",
+          "relay": "Balancer på et annet nettverk"
+        }
+      },
       "connection_error": {
         "title": "Tilkoblingsfeil",
         "description": "Home Assistant kunne ikke begynne å ta imot Balancerens data.\n\nKontroller nettverksinnstillingene for enheten som kjører Home Assistant, og prøv igjen."
@@ -71,11 +102,13 @@
         "description": "Hvor er DEFA Balancer **{serial}** nå?",
         "menu_options": {
           "reconfigure_local": "På dette nettverket",
-          "reconfigure_relay": "Balancer på et annet nettverk"
+          "reconfigure_relay": "Balancer på et annet nettverk",
+          "reconfigure_bluetooth": "Via Bluetooth"
         },
         "menu_option_descriptions": {
           "reconfigure_local": "Home Assistant mottar Balancerens data direkte.",
-          "reconfigure_relay": "Krever et relé som videresender Balancerens data til Home Assistant."
+          "reconfigure_relay": "Krever et relé som videresender Balancerens data til Home Assistant.",
+          "reconfigure_bluetooth": "Home Assistant kobler til Balanceren via Bluetooth. Bruk dette når en ladestasjon har tatt over Balancerens nettverksdata. Mens Home Assistant er tilkoblet, kan ikke appen DEFA Power Setup koble til Balanceren."
         }
       },
       "reconfigure_relay": {
@@ -87,6 +120,9 @@
         "data_description": {
           "relay_source": "Adressen til reléet, ikke til Balanceren. Home Assistant tar bare imot data fra denne adressen."
         }
+      },
+      "reconfigure_bluetooth": {
+        "title": "Endre tilkoblingen"
       }
     },
     "error": {
@@ -98,7 +134,12 @@
     "abort": {
       "already_configured": "DEFA Balancer ({serial}) er allerede konfigurert.",
       "no_device_found": "Fant ingen DEFA Balancer på dette nettverket. Ingenting ble endret.",
-      "wrong_device": "Dataene kom fra DEFA Balancer **{found}**, ikke fra **{expected}**. Ingenting ble endret. Legg til den Balanceren som en ny enhet."
+      "wrong_device": "Dataene kom fra DEFA Balancer **{found}**, ikke fra **{expected}**. Ingenting ble endret. Legg til den Balanceren som en ny enhet.",
+      "bluetooth_unavailable": "Home Assistant har ingen Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter. Sett opp en i Bluetooth-integrasjonen, og prøv igjen. Ingenting ble endret.",
+      "no_bluetooth_device": "Fant ingen DEFA Balancer via Bluetooth. Lukk appen DEFA Power Setup, sørg for at Balanceren er innenfor rekkevidden til en Bluetooth-adapter eller Bluetooth-proxy som kan koble til, og prøv igjen. Ingenting ble endret.",
+      "cannot_connect_bluetooth": "Home Assistant fant en DEFA Balancer via Bluetooth, men kunne ikke koble til den. Sørg for at Balanceren er innenfor rekkevidden til en Bluetooth-adapter eller Bluetooth-proxy, og at appen DEFA Power Setup ikke er koblet til den, og prøv igjen. Ingenting ble endret.",
+      "no_bluetooth_data": "Home Assistant koblet til Balanceren via Bluetooth, men ingen data kom fram. Ingenting ble endret.",
+      "bluetooth_services_missing": "Home Assistant koblet til Balanceren via Bluetooth, men Balanceren viste ikke datatjenesten sin. Prøv igjen om et minutt. Ingenting ble endret."
     }
   },
   "options": {
@@ -126,16 +167,23 @@
     },
     "stale_data": {
       "message": "Ingen data mottatt fra DEFA Balancer de siste {timeout} sekundene. Siste data er {age} sekunder gamle."
+    },
+    "bluetooth_unavailable": {
+      "message": "Bluetooth er ikke satt opp i Home Assistant, så Balanceren kan ikke nås."
     }
   },
   "issues": {
     "device_unreachable": {
       "title": "Enheten er ikke tilgjengelig",
-      "description": "DEFA Balancer har sluttet å sende data til Home Assistant. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Enheten er på samme subnett/VLAN som Home Assistant\n- Multicast UDP-trafikk blokkeres ikke\n- Start enheten på nytt ved å slå strømmen av og på\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
+      "description": "DEFA Balancer har sluttet å sende data til Home Assistant. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Enheten er på samme subnett/VLAN som Home Assistant\n- Multicast UDP-trafikk blokkeres ikke\n- Start enheten på nytt ved å slå strømmen av og på\n\nEn ladestasjon som er koblet til Balanceren, tar over nettverksdataene dens. Koble da Balanceren til Home Assistant via Bluetooth med **Rekonfigurer** på integrasjonssiden for DEFA Balancer. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
+    },
+    "device_unreachable_bluetooth": {
+      "title": "Enheten er ikke tilgjengelig",
+      "description": "DEFA Balancer har sluttet å sende data til Home Assistant via Bluetooth. Kontroller følgende:\n- Enheten er slått på\n- Enheten er innenfor rekkevidden til en Bluetooth-adapter eller Bluetooth-proxy som kan koble til\n- Appen DEFA Power Setup er ikke koblet til Balanceren\n- Start enheten på nytt ved å slå strømmen av og på\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
     },
     "device_unreachable_relay": {
       "title": "Enheten er ikke tilgjengelig",
-      "description": "DEFA Balancer har sluttet å sende data til Home Assistant via reléet **{relay}**. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Reléet kjører og er på samme nettverk som Balanceren\n- Reléet sender til Home Assistant på UDP-port 57082\n- Brannmuren din tillater UDP-port 57082 fra reléet til Home Assistant\n- Start enheten på nytt ved å slå strømmen av og på\n\nHvis Balanceren er flyttet til et annet nettverk, endrer du tilkoblingen med **Rekonfigurer** på integrasjonssiden for DEFA Balancer.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
+      "description": "DEFA Balancer har sluttet å sende data til Home Assistant via reléet **{relay}**. Kontroller følgende:\n- Enheten er slått på\n- Enheten er koblet til nettverket\n- Reléet kjører og er på samme nettverk som Balanceren\n- Reléet sender til Home Assistant på UDP-port 57082\n- Brannmuren din tillater UDP-port 57082 fra reléet til Home Assistant\n- Start enheten på nytt ved å slå strømmen av og på\n\nHvis Balanceren er flyttet til et annet nettverk, endrer du tilkoblingen med **Rekonfigurer** på integrasjonssiden for DEFA Balancer.\n\nEn ladestasjon som er koblet til Balanceren, tar over nettverksdataene dens. Koble da Balanceren til Home Assistant via Bluetooth med **Rekonfigurer** på integrasjonssiden for DEFA Balancer. Det krever en Bluetooth-adapter eller Bluetooth-proxy som kan koble til enheter.\n\nProblemet fjernes automatisk når data begynner å komme inn igjen."
     }
   },
   "entity": {

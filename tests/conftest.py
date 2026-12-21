@@ -132,7 +132,8 @@ def config_entry(mock_config_entry: dict[str, Any]) -> MockConfigEntry:
 @pytest.fixture
 def mock_api(mock_listener: MockBalancerListener) -> Generator[MockBalancerListener]:
     """Replace the UDP listener setup creates with one that replays the sample packets."""
-    mock_listener.wait_for_packet = AsyncMock(return_value=True)  # type: ignore[attr-defined] - UDP-only method
+    mock_listener.wait_for_packet = AsyncMock(return_value=True)  # type: ignore[attr-defined] - the mock is not a BufferedBalancerListener
+    mock_listener.first_packet_timeout = 5.0  # type: ignore[attr-defined] - the mock is not a BufferedBalancerListener
     with patch("custom_components.defa_balancer.UDPBalancerListener", return_value=mock_listener):
         yield mock_listener
 
