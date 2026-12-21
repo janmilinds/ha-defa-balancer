@@ -222,6 +222,8 @@ If no Balancer is found over Bluetooth, or its sensors show "unavailable":
 
 A Balancer connected over Bluetooth that stops sending data gets a repair issue of its own, with these same checks. Home Assistant keeps reconnecting in the background, and the sensors come back once readings arrive.
 
+If Bluetooth is no longer set up in Home Assistant, a repair issue says so. Set up the Bluetooth integration again, or reconfigure the Balancer to use the network.
+
 ### Sensors show "unavailable"
 
 1. Check power to DEFA Balancer

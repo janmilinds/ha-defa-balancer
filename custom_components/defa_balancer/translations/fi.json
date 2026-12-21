@@ -170,6 +170,9 @@
     },
     "bluetooth_unavailable": {
       "message": "Bluetoothia ei ole määritetty Home Assistantissa, joten Balanceria ei tavoiteta."
+    },
+    "bluetooth_out_of_range": {
+      "message": "Mikään laitteisiin yhdistämään pystyvä Bluetooth-sovitin tai -proxy ei ole vielä havainnut DEFA Balanceria. Jos tilanne jatkuu, tarkista, että laite on päällä ja kantaman sisällä; Home Assistant yrittää edelleen."
     }
   },
   "issues": {
@@ -184,6 +187,10 @@
     "device_unreachable_relay": {
       "title": "Laite ei ole tavoitettavissa",
       "description": "DEFA Balancer on lakannut lähettämästä dataa Home Assistantiin välityspalvelimen **{relay}** kautta. Tarkista seuraavat kohdat:\n- Laitteessa on virta päällä\n- Laite on kytketty verkkoon\n- Välityspalvelin on käynnissä ja samassa verkossa kuin Balancer\n- Välityspalvelin lähettää Home Assistantille UDP-porttiin 57082\n- Palomuuri sallii UDP-portin 57082 liikenteen välityspalvelimelta Home Assistantille\n- Käynnistä laite uudelleen katkaisemalla virta ja kytkemällä se takaisin päälle\n\nJos Balancer on siirretty toiseen verkkoon, vaihda sen yhteys DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**.\n\nBalanceriin kytketty latausasema varaa Balancerin verkkoyhteyden. Yhdistä Balancer silloin Home Assistantiin Bluetoothilla DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**. Tämä vaatii Bluetooth-sovittimen tai -proxyn, joka pystyy yhdistämään laitteisiin.\n\nOngelma poistuu automaattisesti, kun dataa alkaa taas saapua."
+    },
+    "bluetooth_unavailable": {
+      "title": "Bluetoothia ei ole määritetty",
+      "description": "DEFA Balancer **{serial}** on yhdistetty Bluetoothilla, mutta Bluetoothia ei ole määritetty Home Assistantissa. Tee jompikumpi seuraavista:\n- Määritä **Bluetooth**-integraatio ja siihen sovitin tai proxy, joka pystyy yhdistämään laitteisiin\n- Yhdistä Balancer verkon kautta DEFA Balancer -integraation sivulta kohdasta **Määritä uudelleen**\n\nOngelma poistuu automaattisesti, kun jompikumpi on tehty."
     }
   },
   "entity": {

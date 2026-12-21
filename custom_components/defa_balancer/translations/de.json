@@ -170,6 +170,9 @@
     },
     "bluetooth_unavailable": {
       "message": "Bluetooth ist in Home Assistant nicht eingerichtet, daher ist der Balancer nicht erreichbar."
+    },
+    "bluetooth_out_of_range": {
+      "message": "Noch hat kein Bluetooth-Adapter oder -Proxy, der sich mit Geräten verbinden kann, den DEFA Balancer gesehen. Wenn das anhält, überprüfe, ob das Gerät eingeschaltet und in Reichweite ist; Home Assistant versucht es weiter."
     }
   },
   "issues": {
@@ -184,6 +187,10 @@
     "device_unreachable_relay": {
       "title": "Gerät nicht erreichbar",
       "description": "Der DEFA Balancer sendet über das Relay **{relay}** keine Daten mehr an Home Assistant. Prüfe Folgendes:\n- Das Gerät ist eingeschaltet\n- Das Gerät ist mit dem Netzwerk verbunden\n- Das Relay läuft und ist im selben Netzwerk wie der Balancer\n- Das Relay sendet an Home Assistant auf UDP-Port 57082\n- Deine Firewall erlaubt UDP-Port 57082 vom Relay zu Home Assistant\n- Starte das Gerät neu, indem du die Stromversorgung aus- und wieder einschaltest\n\nWenn der Balancer in ein anderes Netzwerk umgezogen ist, ändere seine Verbindung über **Neu konfigurieren** auf der Integrationsseite von DEFA Balancer.\n\nEine mit dem Balancer verbundene Ladestation übernimmt seine Netzwerkdaten. Verbinde den Balancer dann mit **Neu konfigurieren** auf der Integrationsseite von DEFA Balancer über Bluetooth mit Home Assistant. Dafür ist ein Bluetooth-Adapter oder -Proxy nötig, der sich mit Geräten verbinden kann.\n\nDas Problem wird automatisch entfernt, sobald wieder Daten eintreffen."
+    },
+    "bluetooth_unavailable": {
+      "title": "Bluetooth ist nicht eingerichtet",
+      "description": "Der DEFA Balancer **{serial}** ist über Bluetooth verbunden, aber Bluetooth ist in Home Assistant nicht eingerichtet. Führe einen der folgenden Schritte aus:\n- Richte die Integration **Bluetooth** mit einem Adapter oder Proxy ein, der sich mit Geräten verbinden kann\n- Verbinde den Balancer mit **Neu konfigurieren** auf der Integrationsseite von DEFA Balancer über das Netzwerk\n\nDas Problem wird automatisch entfernt, sobald einer der Schritte erledigt ist."
     }
   },
   "entity": {
