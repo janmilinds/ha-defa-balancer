@@ -196,31 +196,31 @@
   "entity": {
     "sensor": {
       "l1_current": {
-        "name": "L1 Current"
+        "name": "L1 current"
       },
       "l2_current": {
-        "name": "L2 Current"
+        "name": "L2 current"
       },
       "l3_current": {
-        "name": "L3 Current"
+        "name": "L3 current"
       },
       "l1_power": {
-        "name": "L1 Power"
+        "name": "L1 power"
       },
       "l2_power": {
-        "name": "L2 Power"
+        "name": "L2 power"
       },
       "l3_power": {
-        "name": "L3 Power"
+        "name": "L3 power"
       },
       "total_power": {
-        "name": "Total Power"
+        "name": "Total power"
       },
       "firmware": {
         "name": "Firmware"
       },
       "packet_count": {
-        "name": "Packet Count"
+        "name": "Packet count"
       },
       "connection": {
         "name": "Connection",
