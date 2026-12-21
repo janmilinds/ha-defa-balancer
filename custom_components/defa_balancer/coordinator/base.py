@@ -48,6 +48,13 @@ def connection_type(data: Mapping[str, Any]) -> str:
     return CONNECTION_MULTICAST
 
 
+_UNREACHABLE_ISSUES = {
+    CONNECTION_BLUETOOTH: "device_unreachable_bluetooth",
+    CONNECTION_MULTICAST: "device_unreachable",
+    CONNECTION_RELAY: "device_unreachable_relay",
+}
+
+
 def device_unreachable_issue_id(entry_id: str) -> str:
     """Return the device unreachable issue ID for a config entry."""
     return f"{ISSUE_ID_DEVICE_UNREACHABLE_PREFIX}_{entry_id}"
@@ -96,14 +103,9 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
         if now - self._offline_since < DEFAULT_OFFLINE_REPAIRS_THRESHOLD_SECONDS:
             return
 
-        relay: str | None = self.config_entry.data.get(CONF_RELAY_SOURCE)
-        translation_key = "device_unreachable"
-        placeholders: dict[str, str] | None = None
-        if self.config_entry.data.get(CONF_BLUETOOTH_ADDRESS):
-            translation_key = "device_unreachable_bluetooth"
-        elif relay:
-            translation_key = "device_unreachable_relay"
-            placeholders = {"relay": relay}
+        data = self.config_entry.data
+        route = connection_type(data)
+        placeholders = {"relay": data[CONF_RELAY_SOURCE]} if route == CONNECTION_RELAY else None
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -112,7 +114,7 @@ class DEFABalancerDataUpdateCoordinator(DataUpdateCoordinator[dict[str, float | 
             is_fixable=False,
             is_persistent=True,
             severity=ir.IssueSeverity.ERROR,
-            translation_key=translation_key,
+            translation_key=_UNREACHABLE_ISSUES[route],
             translation_placeholders=placeholders,
         )
         self._offline_issue_created = True
