@@ -110,14 +110,14 @@ async def test_migration_twice_changes_nothing(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.unit
-async def test_migration_drops_an_entity_whose_new_id_is_taken(hass: HomeAssistant) -> None:
-    """Where the serial-based entity already exists, the old one is removed instead of colliding with it."""
+async def test_migration_keeps_the_old_entity_when_its_new_id_is_taken(hass: HomeAssistant) -> None:
+    """Where the serial-based entity already exists, it gives way to the 1.x entity and its history."""
     entry = _version_1_entry(hass)
-    stale = _register_version_1_entities(hass, entry)["l1"]
+    kept = _register_version_1_entities(hass, entry)["l1"]
     registry = er.async_get(hass)
-    current = registry.async_get_or_create("sensor", DOMAIN, f"{FAKE_SERIAL}_l1", config_entry=entry).entity_id
+    taken = registry.async_get_or_create("sensor", DOMAIN, f"{FAKE_SERIAL}_l1", config_entry=entry).entity_id
 
     await async_migrate_entry(hass, entry)
 
-    assert registry.async_get(stale) is None
-    assert _entity_ids(hass, entry)[f"{FAKE_SERIAL}_l1"] == current
+    assert registry.async_get(taken) is None
+    assert _entity_ids(hass, entry)[f"{FAKE_SERIAL}_l1"] == kept

@@ -76,9 +76,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: DEFABalancerConfigEntr
         if not entity.unique_id.startswith(old_prefix):
             return None
         new_unique_id = new_prefix + entity.unique_id.removeprefix(old_prefix)
-        if registry.async_get_entity_id(entity.domain, DOMAIN, new_unique_id):
-            registry.async_remove(entity.entity_id)
-            return None
+        if taken := registry.async_get_entity_id(entity.domain, DOMAIN, new_unique_id):
+            registry.async_remove(taken)
         return {"new_unique_id": new_unique_id}
 
     await er.async_migrate_entries(hass, entry.entry_id, _migrate)
