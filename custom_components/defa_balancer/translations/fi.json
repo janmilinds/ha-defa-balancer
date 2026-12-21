@@ -172,7 +172,7 @@
       "message": "Bluetoothia ei ole määritetty Home Assistantissa, joten Balanceria ei tavoiteta."
     },
     "bluetooth_out_of_range": {
-      "message": "Mikään laitteisiin yhdistämään pystyvä Bluetooth-sovitin tai -proxy ei havaitse DEFA Balanceria – tarkista, että laite on päällä ja kantaman sisällä."
+      "message": "Mikään laitteisiin yhdistämään pystyvä Bluetooth-sovitin tai -proxy ei ole vielä havainnut DEFA Balanceria. Jos tilanne jatkuu, tarkista, että laite on päällä ja kantaman sisällä; Home Assistant yrittää edelleen."
     }
   },
   "issues": {

@@ -172,7 +172,7 @@
       "message": "Bluetooth är inte konfigurerat i Home Assistant, så Balancern kan inte nås."
     },
     "bluetooth_out_of_range": {
-      "message": "Ingen Bluetooth-adapter eller Bluetooth-proxy som kan ansluta till enheter ser DEFA Balancer – kontrollera att enheten är påslagen och inom räckhåll."
+      "message": "Ingen Bluetooth-adapter eller Bluetooth-proxy som kan ansluta till enheter har sett DEFA Balancer ännu. Om det fortsätter, kontrollera att enheten är påslagen och inom räckhåll; Home Assistant fortsätter att försöka."
     }
   },
   "issues": {
