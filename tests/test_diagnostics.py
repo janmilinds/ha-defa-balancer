@@ -16,7 +16,7 @@ def _mock_entry(serial: str = FAKE_SERIAL) -> MagicMock:
     entry.entry_id = "diag_entry_id"
     entry.domain = "defa_balancer"
     entry.title = f"DEFA Balancer {serial}"
-    entry.data = {"serial": serial, "multicast_group": "234.222.250.1", "multicast_port": 57082}
+    entry.data = {"serial": serial}
     entry.options = {}
 
     coordinator = MagicMock()

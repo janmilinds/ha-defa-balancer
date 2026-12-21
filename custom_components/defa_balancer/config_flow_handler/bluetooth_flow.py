@@ -6,18 +6,7 @@ from typing import Any
 
 import probatio
 
-from custom_components.defa_balancer.const import (
-    CONF_BLUETOOTH_ADDRESS,
-    CONF_MULTICAST_GROUP,
-    CONF_MULTICAST_PORT,
-    CONF_ROUTE_KEYS,
-    CONF_SERIAL,
-    CONF_UPDATE_INTERVAL,
-    DEFAULT_MULTICAST_GROUP,
-    DEFAULT_MULTICAST_PORT,
-    DEFAULT_UPDATE_INTERVAL_SECONDS,
-    LOGGER,
-)
+from custom_components.defa_balancer.const import CONF_BLUETOOTH_ADDRESS, CONF_ROUTE_KEYS, CONF_SERIAL, LOGGER
 from homeassistant import config_entries
 from homeassistant.components import bluetooth
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig
@@ -144,10 +133,7 @@ class DEFABalancerBluetoothFlowMixin(config_entries.ConfigFlow):
             title=f"DEFA Balancer {selected.serial}",
             data={
                 CONF_BLUETOOTH_ADDRESS: result.address,
-                CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
-                CONF_MULTICAST_PORT: DEFAULT_MULTICAST_PORT,
                 CONF_SERIAL: selected.serial,
-                CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_SECONDS,
             },
         )
 

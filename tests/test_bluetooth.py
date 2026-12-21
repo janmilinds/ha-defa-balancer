@@ -548,7 +548,7 @@ async def test_setup_uses_the_bluetooth_listener(hass: HomeAssistant, enable_cus
 
         entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
         states = {
-            entity.unique_id.removeprefix(f"{entry.entry_id}_"): state.state
+            entity.unique_id.removeprefix(f"{FAKE_SERIAL}_"): state.state
             for entity in entities
             if (state := hass.states.get(entity.entity_id)) is not None
         }
@@ -859,6 +859,6 @@ async def test_udp_routes_show_their_connection(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    connection_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_connection")
+    connection_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{FAKE_SERIAL}_connection")
     assert connection_id is not None
     assert hass.states.get(connection_id).state == connection  # type: ignore[union-attr]

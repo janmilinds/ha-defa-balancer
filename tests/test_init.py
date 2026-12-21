@@ -10,12 +10,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.defa_balancer import (
-    CONF_MULTICAST_GROUP,
-    CONF_MULTICAST_PORT,
     CONF_SERIAL,
-    CONF_UPDATE_INTERVAL,
-    DEFAULT_MULTICAST_GROUP,
-    DEFAULT_MULTICAST_PORT,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
     async_setup,
@@ -39,12 +34,10 @@ def _mock_entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         data={
-            CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
-            CONF_MULTICAST_PORT: DEFAULT_MULTICAST_PORT,
             CONF_SERIAL: FAKE_SERIAL,
-            CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_SECONDS,
         },
         entry_id="entry_test",
+        version=2,
     )
 
 
@@ -434,7 +427,7 @@ async def test_e2e_setup_registers_device(
     assert device.sw_version == "4.0.0"
     assert len(dr.async_entries_for_config_entry(device_registry, entry.entry_id)) == 1
 
-    l1_entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_l1")
+    l1_entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{FAKE_SERIAL}_l1")
     assert l1_entity_id is not None
     l1_entity = entity_registry.async_get(l1_entity_id)
     assert l1_entity is not None
@@ -627,8 +620,6 @@ async def test_two_balancers_behind_one_relay_both_report(
             domain=DOMAIN,
             unique_id=serial,
             data={
-                CONF_MULTICAST_GROUP: DEFAULT_MULTICAST_GROUP,
-                CONF_MULTICAST_PORT: port,
                 CONF_SERIAL: serial,
                 CONF_RELAY_SOURCE: "127.0.0.1",
             },
@@ -642,7 +633,10 @@ async def test_two_balancers_behind_one_relay_both_report(
                 sender.sendto(build_packet_bytes(serial=serial, l1_ma=l1_ma), ("127.0.0.1", port))
             await asyncio.sleep(0.05)
 
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as sender:
+    with (
+        patch("custom_components.defa_balancer.DEFAULT_MULTICAST_PORT", port),
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as sender,
+    ):
         sender.bind(("127.0.0.1", 0))
         relay = asyncio.create_task(_relay(sender))
         try:
