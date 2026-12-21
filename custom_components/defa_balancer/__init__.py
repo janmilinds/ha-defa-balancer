@@ -77,12 +77,17 @@ async def async_migrate_entry(hass: HomeAssistant, entry: DEFABalancerConfigEntr
             return None
         new_unique_id = new_prefix + entity.unique_id.removeprefix(old_prefix)
         if taken := registry.async_get_entity_id(entity.domain, DOMAIN, new_unique_id):
+            LOGGER.warning(
+                "Removing %s, which already held unique ID %s, to keep %s", taken, new_unique_id, entity.entity_id
+            )
             registry.async_remove(taken)
+        LOGGER.debug("Moving %s to unique ID %s", entity.entity_id, new_unique_id)
         return {"new_unique_id": new_unique_id}
 
     await er.async_migrate_entries(hass, entry.entry_id, _migrate)
     data = {key: value for key, value in entry.data.items() if key not in _VERSION_1_DEAD_KEYS}
     hass.config_entries.async_update_entry(entry, data=data, version=2, minor_version=1)
+    LOGGER.info("Migrated config entry %s to version 2", entry.title)
 
 
 async def async_setup_entry(
