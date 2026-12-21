@@ -202,7 +202,7 @@ If the integration doesn't find your Balancer during the 10-second scan:
 
 ### Sensors Show "Unavailable"
 
-This means the Balancer stopped sending data for more than 15 seconds:
+This means the Balancer stopped sending data for more than 15 seconds. The Connection sensor stays available and shows how Home Assistant tries to reach it:
 
 1. Check power to the DEFA Balancer
 2. Verify the network cable is connected

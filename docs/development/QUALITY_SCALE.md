@@ -35,7 +35,7 @@
 - [x] `entity-unavailable` — `CoordinatorEntity` marks entities unavailable when `UpdateFailed` is raised (no data within 15 s)
 - [x] `integration-owner` — `"codeowners": ["@janmilinds"]` in `manifest.json`
 - [x] `log-when-unavailable` — Coordinator logs `UpdateFailed` on unavailability; clears on recovery
-- [x] `parallel-updates` — `PARALLEL_UPDATES = 0` defined in `const.py`, used by sensor platform (read-only coordinator-backed sensors)
+- [x] `parallel-updates` — `PARALLEL_UPDATES = 0` in the sensor platform (read-only coordinator-backed sensors)
 - [ ] `reauthentication-flow` — N/A: device uses UDP multicast, no credentials involved
 - [x] `test-coverage` — 97 % overall (90 tests across 8 test modules)
 
