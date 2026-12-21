@@ -473,6 +473,11 @@ async def test_e2e_stale_data_marks_entities_unavailable(
         assert state is not None
         assert state.state == "unavailable"
 
+        connection_entity = next(item for item in entities if item.unique_id.endswith("_connection"))
+        connection_state = hass.states.get(connection_entity.entity_id)
+        assert connection_state is not None
+        assert connection_state.state == "multicast"
+
     assert "No data received from DEFA Balancer in the last 15 seconds. The latest data is 20 seconds old" in (
         caplog.text
     )
